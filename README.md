@@ -3,7 +3,7 @@
 Personal site built with [Hugo](https://gohugo.io/) and a custom theme in `themes/auroral`
 (aurora-over-silicon background, blog, projects, about page, search, dark/light mode).
 
-Needs **Hugo 0.130 or newer** (the standard edition works; extended isn't required).
+Needs **Hugo 0.158 or newer** (the standard edition works; extended isn't required).
 
 ## Run it locally
 

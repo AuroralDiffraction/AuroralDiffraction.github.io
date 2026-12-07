@@ -1,5 +1,5 @@
 // Theme toggle, code copy buttons, scrollable tables, TOC highlighting, framed HTML pages,
-// model setup buttons, the Resources filter and the hero diffraction.
+// model setup buttons, the Resources filter, image zoom and the hero diffraction.
 (function () {
   const root = document.documentElement;
 
@@ -285,6 +285,129 @@
     window.addEventListener("hashchange", fromHash);
     fromHash();
     if (cat) window.scrollTo(0, 0); // the chips already show the group; don't jump past them
+  }
+
+  // ----- images in posts: click to enlarge, click again (or Esc, or scroll) to put back -----
+  // The picture grows out of its place in the page and shrinks back into it (FLIP-style
+  // transform on a fixed copy), so only transform and opacity animate.
+  const zoomables = Array.from(document.querySelectorAll(".prose img, .post-cover img"))
+    .filter((img) => !img.closest("a, .mt-svg, .no-zoom"));
+  if (zoomables.length) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const backdrop = document.createElement("div");
+    backdrop.className = "zoom-backdrop";
+    document.body.appendChild(backdrop);
+    let cur = null; // { img, clone, base, closing }
+
+    const transformFor = (base, r) =>
+      `translate(${r.left - base.left}px, ${r.top - base.top}px) scale(${r.width / base.width})`;
+
+    const bigRect = (img, base) => {
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const margin = Math.min(48, Math.max(12, Math.min(vw, vh) * 0.04));
+      const ratio = base.width / base.height;
+      const isSvg = /\.svg(\?|#|$)/i.test(img.currentSrc || img.src);
+      // Don't blow a small bitmap up far past its real size; vector images can grow freely.
+      const cap = isSvg || !img.naturalWidth ? Infinity : Math.max(img.naturalWidth, base.width * 1.75);
+      const w = Math.min(vw - 2 * margin, (vh - 2 * margin) * ratio, cap);
+      const h = w / ratio;
+      return { left: (vw - w) / 2, top: (vh - h) / 2, width: w, height: h };
+    };
+
+    const finish = () => {
+      if (!cur) return;
+      cancelAnimationFrame(cur.raf);
+      backdrop.classList.remove("is-closing");
+      cur.clone.remove();
+      cur.img.classList.remove("is-zoom-source");
+      document.body.classList.remove("is-zoomed");
+      cur = null;
+    };
+
+    // Closing is driven frame by frame: each frame aims at where the original is *now*, so
+    // when the page scrolls the picture travels with it instead of chasing a stale spot.
+    const ease = (t) => 1 - Math.pow(1 - t, 3); // ease-out cubic
+    const close = () => {
+      if (!cur || cur.closing) return;
+      cur.closing = true;
+      const { img, clone, base } = cur;
+      // Start from wherever the picture is right now (it may still be opening).
+      const m = new DOMMatrixReadOnly(getComputedStyle(clone).transform === "none" ? undefined : getComputedStyle(clone).transform);
+      const from = { x: m.e, y: m.f, s: m.a || 1 };
+      clone.style.transition = "box-shadow .3s ease";
+      clone.classList.remove("is-on");
+      backdrop.classList.add("is-closing");
+      backdrop.classList.remove("is-on");
+      const dur = reduce.matches ? 1 : 340;
+      const t0 = performance.now();
+      const step = (now) => {
+        if (!cur || cur.clone !== clone) return;
+        const t = Math.min(1, (now - t0) / dur);
+        const k = ease(t);
+        const r = img.getBoundingClientRect();
+        const to = { x: r.left - base.left, y: r.top - base.top, s: r.width / base.width };
+        const x = from.x + (to.x - from.x) * k;
+        const y = from.y + (to.y - from.y) * k;
+        const s = from.s + (to.s - from.s) * k;
+        clone.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+        if (t < 1) cur.raf = requestAnimationFrame(step);
+        else finish();
+      };
+      cur.raf = requestAnimationFrame(step);
+    };
+
+    const open = (img) => {
+      if (cur) finish();
+      backdrop.classList.remove("is-closing");
+      const base = img.getBoundingClientRect();
+      if (!base.width || !base.height) return;
+      const clone = img.cloneNode(false);
+      clone.removeAttribute("loading");
+      clone.removeAttribute("id");
+      clone.removeAttribute("tabindex");
+      clone.className = "zoom-clone";
+      clone.alt = img.alt;
+      Object.assign(clone.style, {
+        left: base.left + "px", top: base.top + "px",
+        width: base.width + "px", height: base.height + "px",
+      });
+      document.body.appendChild(clone);
+      img.classList.add("is-zoom-source");
+      document.body.classList.add("is-zoomed");
+      cur = { img, clone, base, closing: false, scrollY: window.scrollY };
+      clone.getBoundingClientRect(); // commit the start position before animating
+      requestAnimationFrame(() => {
+        backdrop.classList.add("is-on");
+        clone.classList.add("is-on");
+        clone.style.transform = transformFor(base, bigRect(img, base));
+      });
+      clone.addEventListener("click", close);
+    };
+
+    zoomables.forEach((img) => {
+      img.classList.add("is-zoomable");
+      img.tabIndex = 0;
+      img.addEventListener("click", () => open(img));
+      img.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(img); }
+      });
+    });
+    backdrop.addEventListener("click", close);
+    document.addEventListener("keydown", (e) => {
+      if (cur && (e.key === "Escape" || ((e.key === "Enter" || e.key === " ") && document.activeElement === cur.img))) {
+        if (e.key !== "Escape") e.stopImmediatePropagation();
+        e.preventDefault();
+        const img = cur.img;
+        close();
+        img.focus({ preventScroll: true });
+      }
+    }, true);
+    window.addEventListener("scroll", () => {
+      if (cur && !cur.closing && Math.abs(window.scrollY - cur.scrollY) > 40) close();
+    }, { passive: true });
+    window.addEventListener("resize", () => {
+      if (cur && !cur.closing) cur.clone.style.transform = transformFor(cur.base, bigRect(cur.img, cur.base));
+    }, { passive: true });
   }
 
   // ----- hero title: colour fringes follow the pointer a little -----

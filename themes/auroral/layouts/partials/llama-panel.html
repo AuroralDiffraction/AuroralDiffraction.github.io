@@ -2,7 +2,7 @@
        Each machine shows its specs and one button per model; a button expands that model's
        details (facts, notes, command) below the row, and a second click folds it away.
        site.js does the expanding; without JavaScript every model's details are shown. */ -}}
-{{- $d := site.Data.llama | default dict }}
+{{- $d := hugo.Data.llama | default dict }}
 {{- with $d.setups }}
 {{- $setups := . }}
 

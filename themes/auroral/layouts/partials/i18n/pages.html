@@ -7,7 +7,7 @@
          "term"      a taxonomy term page (e.g. /tags/analog/): pages with that term.
          "pages"     optional: this language's pages, if the caller has them already.
        Returns a page collection (unsorted). */ -}}
-{{- $lang := site.Language.Lang }}
+{{- $lang := site.Language.Name }}
 {{- $sections := .sections }}
 {{- $term := .term }}
 {{- $own := .pages }}
@@ -22,12 +22,12 @@
 {{- $termPath := "" }}{{ $plural := "" }}
 {{- with $term }}{{ $termPath = .Path }}{{ $plural = .Data.Plural }}{{ end }}
 {{- $out := $own }}
-{{- range site.Sites }}
-  {{- if ne .Language.Lang $lang }}
+{{- range hugo.Sites }}
+  {{- if ne .Language.Name $lang }}
     {{- $cands := .RegularPages }}
     {{- if $sections }}{{ $cands = where $cands "Section" "in" $sections }}{{ end }}
     {{- range $cands }}
-      {{- if not (where .Translations "Lang" $lang) }}
+      {{- if not (where .Translations "Language.Name" $lang) }}
         {{- $ok := true }}
         {{- if $termPath }}
           {{- $ok = false }}

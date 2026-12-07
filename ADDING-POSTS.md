@@ -494,7 +494,7 @@ Install Hugo once. On Windows, in PowerShell:
 winget install Hugo.Hugo
 ```
 
-Any version from 0.130 up works. GitHub builds the site with 0.152.2 (`.github/workflows/hugo.yaml`).
+Any version from 0.158 up works. GitHub builds the site with 0.171.1 (`.github/workflows/hugo.yaml`).
 Then, in the repo folder:
 
 ```powershell

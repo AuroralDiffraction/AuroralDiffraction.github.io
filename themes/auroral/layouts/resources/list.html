@@ -2,7 +2,7 @@
        and a text filter (site.js). Without JavaScript every group is simply listed. */ -}}
 {{- define "main" }}
 {{- partial "page-header.html" . }}
-{{- $data := site.Data.resources | default dict }}
+{{- $data := hugo.Data.resources | default dict }}
 {{- $cats := $data.categories | default slice }}
 {{- $links := $data.links | default slice }}
 

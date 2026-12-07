@@ -12,8 +12,8 @@
   "title" .Title
   "url" .RelPermalink
   "section" (cond (eq .Section "blog") (i18n "sectionPost") (cond (eq .Section "interactive") (i18n "sectionInteractive") (i18n "sectionProject")))
-  "lang" (cond (eq .Language.Lang site.Language.Lang) "" (.Language.LanguageCode | default .Language.Lang))
-  "langLabel" (cond (eq .Language.Lang site.Language.Lang) "" (.Site.Params.langLabel | default (upper .Language.Lang)))
+  "lang" (cond (eq .Language.Name site.Language.Name) "" (.Language.Locale))
+  "langLabel" (cond (eq .Language.Name site.Language.Name) "" (.Site.Params.langLabel | default (upper .Language.Name)))
   "date" (cond .Date.IsZero "" (.Date | time.Format (site.Params.dateFormatMedium | default "2 Jan 2006")))
   "summary" (.Description | default .Summary | plainify | htmlUnescape | replaceRE `\s?\[@[^\[\]]+\]` "" | truncate 220 | htmlUnescape)
   "tags" (.Params.tags | default slice)
@@ -21,7 +21,7 @@
 ) }}
 {{- end }}
 {{- /* Links from the Resources page (data/resources.yaml). */}}
-{{- range (site.Data.resources | default dict).links }}
+{{- range (hugo.Data.resources | default dict).links }}
 {{- $desc := partial "i18n/text.html" (.description | default "") }}
 {{- $items = $items | append (dict
   "title" (partial "i18n/text.html" .title)

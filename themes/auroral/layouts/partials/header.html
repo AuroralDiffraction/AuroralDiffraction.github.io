@@ -18,10 +18,10 @@
     <div class="header-tools">
       {{- /* Language switch: to this page's translation, or to the other language's home page. */}}
       {{- $page := . }}
-      {{- range site.Sites }}{{ if ne .Language.Lang site.Language.Lang }}
+      {{- range hugo.Sites }}{{ if ne .Language.Name site.Language.Name }}
       {{- $target := .Home }}
-      {{- range first 1 (where $page.Translations "Lang" .Language.Lang) }}{{ $target = . }}{{ end }}
-      <a class="icon-btn lang-switch" href="{{ $target.RelPermalink }}" hreflang="{{ .Language.LanguageCode }}" lang="{{ .Language.LanguageCode }}" title="{{ .Language.LanguageName }}" aria-label="{{ .Language.LanguageName }}">{{ .Params.langLabel | default (upper .Language.Lang) }}</a>
+      {{- range first 1 (where $page.Translations "Language.Name" .Language.Name) }}{{ $target = . }}{{ end }}
+      <a class="icon-btn lang-switch" href="{{ $target.RelPermalink }}" hreflang="{{ .Language.Locale }}" lang="{{ .Language.Locale }}" title="{{ .Language.Label }}" aria-label="{{ .Language.Label }}">{{ .Params.langLabel | default (upper .Language.Name) }}</a>
       {{- end }}{{ end }}
       <a class="icon-btn" href="{{ partial "i18n/url.html" "/search/" }}" aria-label="{{ i18n "search" }}">{{ partial "icon.html" "search" }}</a>
       <button class="icon-btn theme-toggle" type="button" aria-label="{{ i18n "switchTheme" }}">

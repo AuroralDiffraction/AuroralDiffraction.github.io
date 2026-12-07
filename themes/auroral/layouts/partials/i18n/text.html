@@ -4,7 +4,7 @@
 {{- $v := . }}
 {{- if reflect.IsMap $v }}
   {{- $m := $v }}
-  {{- $v = index $m site.Language.Lang | default (index $m "en") }}
+  {{- $v = index $m site.Language.Name | default (index $m "en") }}
   {{- if not $v }}{{ range $k, $x := $m }}{{ if not $v }}{{ $v = $x }}{{ end }}{{ end }}{{ end }}
 {{- end }}
 {{- return (string ($v | default "")) }}

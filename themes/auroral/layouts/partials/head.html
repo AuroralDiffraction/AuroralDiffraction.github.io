@@ -11,9 +11,9 @@
 {{- /* The same page in the other language, for search engines. */}}
 {{- if .IsTranslated }}
 {{- range .AllTranslations }}
-<link rel="alternate" hreflang="{{ .Language.LanguageCode | default .Language.Lang }}" href="{{ .Permalink }}">
+<link rel="alternate" hreflang="{{ .Language.Locale }}" href="{{ .Permalink }}">
 {{- end }}
-{{- range first 1 (where .AllTranslations "Lang" (index site.Sites 0).Language.Lang) }}
+{{- range first 1 (where .AllTranslations "Language.Name" (index hugo.Sites 0).Language.Name) }}
 <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">
 {{- end }}
 {{- end }}
@@ -49,7 +49,7 @@
 <meta property="og:description" content="{{ $desc }}">
 <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
 <meta property="og:url" content="{{ .Permalink }}">
-<meta property="og:locale" content="{{ replace (site.Language.LanguageCode | default site.Language.Lang) "-" "_" }}">
+<meta property="og:locale" content="{{ replace (site.Language.Locale) "-" "_" }}">
 {{- $img := "" }}
 {{- with .Params.cover }}{{ with .image }}{{ $img = . }}{{ end }}{{ end }}
 {{- if not $img }}{{ with site.Params.images }}{{ $img = index . 0 }}{{ end }}{{ end }}

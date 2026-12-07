@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ site.Language.LanguageCode | default site.Language.Lang | default "en" }}" data-theme="{{ with site.Params.defaultTheme }}{{ if eq . "light" }}light{{ else }}dark{{ end }}{{ else }}dark{{ end }}">
+<html lang="{{ site.Language.Locale | default "en" }}" data-theme="{{ with site.Params.defaultTheme }}{{ if eq . "light" }}light{{ else }}dark{{ end }}{{ else }}dark{{ end }}">
 <head>
   {{- partial "head.html" . }}
 </head>

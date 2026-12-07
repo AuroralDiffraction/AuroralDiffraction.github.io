@@ -9,7 +9,7 @@
 {{- if isset . "pages" }}
   {{- range .pages }}{{ range .GetTerms $tax }}{{ $termPages = $termPages | append . }}{{ end }}{{ end }}
 {{- else }}
-  {{- range site.Sites }}{{ with .GetPage (printf "/%s" $tax) }}{{ range .Pages }}{{ $termPages = $termPages | append . }}{{ end }}{{ end }}{{ end }}
+  {{- range hugo.Sites }}{{ with .GetPage (printf "/%s" $tax) }}{{ range .Pages }}{{ $termPages = $termPages | append . }}{{ end }}{{ end }}{{ end }}
 {{- end }}
 {{- $seen := slice }}
 {{- $out := slice }}
