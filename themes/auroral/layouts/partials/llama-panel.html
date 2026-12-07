@@ -1,0 +1,95 @@
+{{- /* Home page panel: local model setups from data/llama.yaml, grouped by machine.
+       Each machine shows its specs and one button per model; a button expands that model's
+       details (facts, notes, command) below the row, and a second click folds it away.
+       site.js does the expanding; without JavaScript every model's details are shown. */ -}}
+{{- $d := site.Data.llama | default dict }}
+{{- with $d.setups }}
+{{- $setups := . }}
+
+{{- /* Groups in the order of `machines`; setups whose machine isn't listed go last. */}}
+{{- $groups := slice }}
+{{- $known := slice }}
+{{- range $d.machines }}
+  {{- $m := . }}
+  {{- $known = $known | append $m.id }}
+  {{- with where $setups "machine" $m.id }}{{ $groups = $groups | append (dict "id" $m.id "machine" $m "setups" .) }}{{ end }}
+{{- end }}
+{{- $rest := slice }}
+{{- range $setups }}{{ if not (in $known (.machine | default "")) }}{{ $rest = $rest | append . }}{{ end }}{{ end }}
+{{- with $rest }}{{ $groups = $groups | append (dict "id" "other" "machine" (dict "name" (i18n "llamaOtherHardware")) "setups" .) }}{{ end }}
+
+<section class="wrap home-section llama" aria-labelledby="llama-h">
+  <div class="section-head">
+    <h2 id="llama-h">{{ partial "i18n/text.html" ($d.title | default (i18n "llamaTitle")) }}</h2>
+  </div>
+  {{- with partial "i18n/text.html" ($d.intro | default "") }}<p class="llama-intro">{{ . | markdownify }}</p>{{ end }}
+
+  <div class="llama-machines">
+  {{- range $g := $groups }}
+    {{- $m := $g.machine }}
+    <section class="llama-machine" data-llama-group aria-labelledby="llama-m-{{ $g.id }}">
+      <header class="llama-machine-head">
+        <h3 class="llama-machine-name" id="llama-m-{{ $g.id }}">{{ partial "icon.html" "chip" }} {{ partial "i18n/text.html" $m.name }}</h3>
+        {{- with $m.specs }}<ul class="chips llama-specs">{{ range . }}<li>{{ partial "i18n/text.html" . }}</li>{{ end }}</ul>{{ end }}
+      </header>
+
+      <div class="llama-models" role="group" aria-label="{{ i18n "llamaModels" }}">
+        {{- range $i, $s := $g.setups }}
+        {{- $pid := printf "llama-%s-%d" $g.id $i }}
+        <button type="button" class="llama-model" aria-expanded="false" aria-controls="{{ $pid }}">
+          <span class="llama-model-name">{{ partial "i18n/text.html" $s.name }}</span>
+          {{- with $s.quant }}<span class="llama-model-sub">{{ partial "i18n/text.html" . }}</span>{{ end }}
+          {{- with ($s.decode | default $s.speed) }}
+          {{- $dv := "" }}
+          {{- if or (reflect.IsMap .) (eq (printf "%T" .) "string") }}{{ $dv = partial "i18n/text.html" . }}{{ else }}{{ $dv = printf "%s tok/s" (lang.FormatNumber 0 .) }}{{ end }}
+          <span class="llama-model-speed" title="{{ i18n "llamaDecode" }}">{{ $dv }}</span>
+          {{- end }}
+          <svg class="llama-model-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        {{- end }}
+      </div>
+
+      {{- range $i, $s := $g.setups }}
+      {{- $pid := printf "llama-%s-%d" $g.id $i }}
+      <div class="llama-detail" id="{{ $pid }}">
+        <div class="llama-detail-inner">
+          <div class="llama-head">
+            <h4 class="llama-name">{{ partial "icon.html" "terminal" }} {{ partial "i18n/text.html" $s.name }}</h4>
+            {{- with $s.post }}<a class="section-link" href="{{ partial "i18n/url.html" . }}">{{ i18n "llamaRead" }}</a>{{ end }}
+          </div>
+          {{- /* Speed and context strip. `speed` is the older name for decode. */}}
+          {{- $ctxHint := i18n "llamaContextHint" }}
+          {{- with $s.kv }}{{ $ctxHint = i18n "llamaKvHint" (dict "Type" (partial "i18n/text.html" .)) }}{{ end }}
+          <dl class="llama-stats">
+            {{ partial "llama/stat.html" (dict "label" (i18n "llamaPrefill") "hint" (i18n "llamaPrefillHint") "value" $s.prefill "unit" "tok/s") }}
+            {{ partial "llama/stat.html" (dict "label" (i18n "llamaDecode") "hint" (i18n "llamaDecodeHint") "value" ($s.decode | default $s.speed) "unit" "tok/s") }}
+            {{ partial "llama/stat.html" (dict "label" (i18n "llamaContext") "hint" $ctxHint "value" $s.context "unit" (i18n "llamaTokens") "compact" true) }}
+          </dl>
+          {{- with partial "i18n/text.html" ($s.statsNote | default "") }}<p class="llama-stats-note">{{ . | markdownify }}</p>{{ end }}
+          <dl class="llama-facts">
+            {{- with $s.model }}<div class="llama-fact"><dt>{{ i18n "llamaModel" }}</dt><dd>{{ if $s.modelUrl }}<a href="{{ $s.modelUrl }}" target="_blank" rel="noopener">{{ . }}</a>{{ else }}{{ . }}{{ end }}</dd></div>{{ end }}
+            {{- with $s.quant }}<div class="llama-fact"><dt>{{ i18n "llamaQuant" }}</dt><dd>{{ partial "i18n/text.html" . }}</dd></div>{{ end }}
+          </dl>
+          {{- with partial "i18n/text.html" ($s.notes | default "") }}<p class="llama-notes">{{ . | markdownify }}</p>{{ end }}
+          {{- /* The command: written in llama.yaml, or read from `commandFile` (path from the repo folder). */}}
+          {{- $cmd := $s.command }}
+          {{- $shell := $s.shell }}
+          {{- with $s.commandFile }}
+            {{- if fileExists . }}
+              {{- $cmd = os.ReadFile . | replaceRE `^\x{FEFF}` "" }}
+              {{- if not $shell }}{{ $shell = index (dict ".ps1" "powershell" ".sh" "bash" ".bash" "bash" ".cmd" "batch" ".bat" "batch") (lower (path.Ext .)) }}{{ end }}
+            {{- else }}
+              {{- warnf "data/llama.yaml: commandFile %q of %q not found (paths start at the repo folder)" . $s.name }}
+            {{- end }}
+          {{- end }}
+          {{- with $cmd }}
+          <div class="prose llama-code">{{ transform.Highlight (strings.TrimRight "\n" .) ($shell | default "bash") "" }}</div>
+          {{- end }}
+        </div>
+      </div>
+      {{- end }}
+    </section>
+  {{- end }}
+  </div>
+</section>
+{{- end }}

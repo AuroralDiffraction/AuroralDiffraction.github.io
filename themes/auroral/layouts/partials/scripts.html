@@ -1,7 +1,7 @@
 {{- $opts := dict "minify" hugo.IsProduction }}
 {{- $site := resources.Get "js/site.js" | js.Build $opts | fingerprint }}
 <script src="{{ $site.RelPermalink }}" defer></script>
-{{- if ne site.Params.background false }}
+{{- if and (ne site.Params.background false) (not (partial "interactive/is-full.html" .)) }}
 {{- $bg := resources.Get "js/background.js" | js.Build $opts | fingerprint }}
 <script src="{{ $bg.RelPermalink }}" defer></script>
 {{- end }}

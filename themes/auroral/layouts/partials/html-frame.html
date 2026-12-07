@@ -1,0 +1,37 @@
+{{- /* An <iframe> showing an HTML page, used by interactive posts and the {{< embed >}} shortcode.
+     site.js grows the frame to the page's height (unless the height is fixed), passes the
+     light/dark theme on, and opens links that leave the page in the whole window.
+     Context: dict with
+       src      URL of the page
+       title    accessible name of the frame
+       class    extra classes
+       height   ""        grow to fit the page (default)
+                "screen"  fill the window below the site header
+                600       pixels, or any CSS length such as "70vh"
+       ratio    "16:9", "4:3", "1:1"… (height follows width; wins over height)
+       fit      false: never grow to fit (pages on other sites can't be measured)
+       loading  "lazy" to load only when scrolled near
+       sandbox  sandbox flags, e.g. "allow-scripts", for pages you didn't write (model output):
+                they then run cut off from the site, and can't be measured, so give a height */ -}}
+{{- $h := .height | default "" | string }}
+{{- $style := "" }}
+{{- $fixed := false }}
+{{- $cls := slice "html-frame" }}
+{{- with .class }}{{ $cls = $cls | append . }}{{ end }}
+{{- with .ratio }}
+  {{- $style = printf "aspect-ratio: %s; height: auto;" (replaceRE `\s*[:x×]\s*` " / " (string .)) }}
+  {{- $fixed = true }}
+{{- else }}
+  {{- if eq $h "screen" }}
+    {{- $cls = $cls | append "is-screen" }}{{ $fixed = true }}
+  {{- else if $h }}
+    {{- if findRE `^[0-9.]+$` $h }}{{ $h = print $h "px" }}{{ end }}
+    {{- $style = printf "height: %s;" $h }}{{ $fixed = true }}
+  {{- end }}
+{{- end }}
+{{- if or (eq .fit false) .sandbox }}{{ $fixed = true }}{{ end }}
+<iframe class="{{ delimit $cls " " }}" src="{{ .src }}" title="{{ .title }}"
+  {{- with .loading }} loading="{{ . }}"{{ end }}
+  {{- with $style }} style="{{ . | safeCSS }}"{{ end }}
+  {{- if $fixed }} data-fixed-height{{ end }}{{ with .sandbox }} sandbox="{{ . }}"{{ end }} allow="fullscreen; clipboard-write" allowfullscreen></iframe>
+{{- /* trailing newline trimmed */ -}}

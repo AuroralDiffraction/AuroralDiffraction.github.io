@@ -60,7 +60,7 @@
       <article class="post-row">
         <span class="post-row-date">${esc(item.section)}<span class="post-row-year">${esc(item.date || "")}</span></span>
         <div class="post-row-body">
-          <h3 class="post-row-title"><a href="${esc(item.url)}"${item.lang ? ` lang="${esc(item.lang)}"` : ""}>${highlight(item.title, terms)}</a>${item.langLabel ? ` <span class="badge badge-lang">${esc(item.langLabel)}</span>` : ""}</h3>
+          <h3 class="post-row-title"><a href="${esc(item.url)}"${/^https?:/.test(item.url) ? ' target="_blank" rel="noopener"' : ""}${item.lang ? ` lang="${esc(item.lang)}"` : ""}>${highlight(item.title, terms)}</a>${item.langLabel ? ` <span class="badge badge-lang">${esc(item.langLabel)}</span>` : ""}</h3>
           <p class="post-row-summary">${highlight(snippet(item, terms), terms)}</p>
         </div>
       </article>`).join("");

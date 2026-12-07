@@ -1,0 +1,3 @@
+{{- /* Status label of a test result. Context: "ok", "error", "timeout" or "no-output". */ -}}
+<span class="mt-badge mt-badge-{{ . }}">{{ i18n (printf "mtStatus.%s" .) | default . }}</span>
+{{- /* */ -}}

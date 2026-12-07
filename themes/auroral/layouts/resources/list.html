@@ -1,0 +1,70 @@
+{{- /* Resources page: links from data/resources.yaml, grouped by category, with category chips
+       and a text filter (site.js). Without JavaScript every group is simply listed. */ -}}
+{{- define "main" }}
+{{- partial "page-header.html" . }}
+{{- $data := site.Data.resources | default dict }}
+{{- $cats := $data.categories | default slice }}
+{{- $links := $data.links | default slice }}
+
+{{- /* Group the links: category id -> list of links. Unknown or missing category -> "other". */}}
+{{- $known := slice }}{{ range $cats }}{{ $known = $known | append .id }}{{ end }}
+{{- $groups := dict }}
+{{- range $links }}
+  {{- $l := . }}
+  {{- $ids := slice }}
+  {{- with .category }}{{ if reflect.IsSlice . }}{{ $ids = . }}{{ else }}{{ $ids = slice . }}{{ end }}{{ end }}
+  {{- $placed := false }}
+  {{- range $ids }}{{ if in $known . }}
+    {{- $groups = merge $groups (dict . ((index $groups . | default slice) | append $l)) }}{{ $placed = true }}
+  {{- end }}{{ end }}
+  {{- if not $placed }}{{ $groups = merge $groups (dict "other" ((index $groups "other" | default slice) | append $l)) }}{{ end }}
+{{- end }}
+{{- $order := slice }}
+{{- range $cats }}{{ if index $groups .id }}{{ $order = $order | append (dict "id" .id "name" (partial "i18n/text.html" .name) "description" (partial "i18n/text.html" (.description | default ""))) }}{{ end }}{{ end }}
+{{- with index $groups "other" }}{{ $order = $order | append (dict "id" "other" "name" (i18n "resourcesOther") "description" "") }}{{ end }}
+
+<div class="wrap resources" data-resources>
+  {{- with .Content }}<div class="prose list-intro">{{ . }}</div>{{ end }}
+  {{- if $links }}
+  <div class="resource-tools">
+    <div class="resource-cats" role="group" aria-label="{{ i18n "resourcesCategories" }}">
+      <button type="button" class="resource-cat" data-cat="" aria-pressed="true">{{ i18n "resourcesAll" }} <span class="count">{{ len $links }}</span></button>
+      {{- range $order }}
+      <button type="button" class="resource-cat" data-cat="{{ .id }}" aria-pressed="false">{{ .name }} <span class="count">{{ len (index $groups .id) }}</span></button>
+      {{- end }}
+    </div>
+    <label class="resource-search">
+      <span class="visually-hidden">{{ i18n "resourcesFilter" }}</span>
+      {{ partial "icon.html" "search" }}
+      <input type="search" placeholder="{{ i18n "resourcesFilter" }}" autocomplete="off" spellcheck="false">
+    </label>
+  </div>
+
+  {{- range $order }}
+  {{- $id := .id }}
+  <section class="resource-group" id="{{ $id }}" data-cat="{{ $id }}" aria-labelledby="rg-{{ $id }}">
+    <div class="section-head">
+      <h2 id="rg-{{ $id }}">{{ .name }}</h2>
+      <span class="resource-group-count">{{ len (index $groups $id) }}</span>
+    </div>
+    {{- with .description }}<p class="resource-group-desc">{{ . | markdownify }}</p>{{ end }}
+    <ul class="resource-grid">
+      {{- range index $groups $id }}
+      {{- $desc := partial "i18n/text.html" (.description | default "") }}
+      {{- $host := (urls.Parse .url).Host | replaceRE `^www\.` "" }}
+      <li class="resource">
+        <h3 class="resource-title"><a href="{{ .url }}" target="_blank" rel="noopener">{{ partial "i18n/text.html" .title }}</a></h3>
+        <p class="resource-host">{{ $host }}{{ partial "icon.html" "arrow-up-right" }}</p>
+        {{- with $desc }}<p class="resource-desc">{{ . | markdownify }}</p>{{ end }}
+        {{- with .tags }}<ul class="chips">{{ range . }}<li>{{ . }}</li>{{ end }}</ul>{{ end }}
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
+  <p class="empty resource-none" hidden>{{ i18n "resourcesNoMatch" }}</p>
+  {{- else }}
+  <p class="empty">{{ i18n "emptyResources" | safeHTML }}</p>
+  {{- end }}
+</div>
+{{- end }}

@@ -1,0 +1,9 @@
+{{- /* Seconds -> "45s", "3m 12s", "1h 05m". Context: a number (or nil). */ -}}
+{{- $out := "—" }}
+{{- with . }}
+  {{- $w := int (math.Round .) }}
+  {{- if ge $w 3600 }}{{ $out = printf "%dh %02dm" (div $w 3600) (div (mod $w 3600) 60) }}
+  {{- else if ge $w 60 }}{{ $out = printf "%dm %02ds" (div $w 60) (mod $w 60) }}
+  {{- else }}{{ $out = printf "%ds" $w }}{{ end }}
+{{- end }}
+{{- return $out }}

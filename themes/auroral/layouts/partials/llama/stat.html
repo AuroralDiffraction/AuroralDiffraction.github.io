@@ -1,0 +1,28 @@
+{{- /* One tile of the model stats strip. Context: dict
+       label  tile name;  hint  small line under the value
+       value  a number (shown with `unit`, large contexts as 130k) or text (shown as written)
+       unit   unit after a number: "tok/s" or "tokens"
+       compact  true: 130000 -> 130k, 131072 -> 128k (multiples of 1024 count in KiB) */ -}}
+{{- $v := .value }}
+{{- $num := "" }}{{ $unit := "" }}
+{{- if or (reflect.IsMap $v) (eq (printf "%T" $v) "string") }}
+  {{- $num = partial "i18n/text.html" $v }}
+{{- else if $v }}
+  {{- if and .compact (ge $v 1000) }}
+    {{- /* 131072 is "128k" in llama.cpp terms; other sizes count in thousands. */}}
+    {{- $k := div (float $v) 1000 }}
+    {{- if eq (mod (int $v) 1024) 0 }}{{ $k = div (float $v) 1024 }}{{ end }}
+    {{- $num = cond (eq (math.Floor $k) $k) (printf "%.0fk" $k) (printf "%.1fk" $k) }}
+  {{- else }}
+    {{- $num = lang.FormatNumber (cond (or (ge $v 100) (eq (math.Floor (float $v)) (float $v))) 0 1) $v }}
+  {{- end }}
+  {{- $unit = .unit }}
+{{- end }}
+<div class="llama-stat{{ if not $num }} is-empty{{ end }}">
+  <dt>{{ .label }}</dt>
+  <dd>
+    <span class="llama-stat-value">{{ with $num }}{{ . }}{{ else }}—{{ end }}{{ with $unit }}<span class="llama-stat-unit">{{ . }}</span>{{ end }}</span>
+    {{- with .hint }}<span class="llama-stat-hint">{{ . }}</span>{{ end }}
+  </dd>
+</div>
+{{- /* */ -}}

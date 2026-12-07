@@ -1,0 +1,4 @@
+{{- /* "6,237 tokens": an i18n message with plural forms, with the number grouped.
+       Context: dict "key" (i18n key) "n" (number). */ -}}
+{{- $n := int (.n | default 0) }}
+{{- return (replace (i18n .key $n) (string $n) (lang.FormatNumber 0 $n)) }}

@@ -1,0 +1,7 @@
+Created `pelican-bike.svg` (valid XML, 800×600). The scene includes:
+
+- **Bicycle** — spoked wheels (defined once in `<defs>` and reused with `<use>`), red diamond frame, chain and chainring, crank with two pedals, saddle, and handlebars with a grip
+- **Pelican** — white body with feathered tail, curved neck, big yellow beak with a bulging pouch, a wing stretched out to grip the handlebar, and orange legs pedaling (a darker back leg behind the frame for depth), plus a little pink helmet
+- **Scenery** — sky gradient, sun with rays, grass strip, and motion lines to suggest it's pedaling along
+
+You can open it directly in any browser or viewer.

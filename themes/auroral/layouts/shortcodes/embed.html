@@ -1,0 +1,76 @@
+{{- /* Embed an HTML page inside a post.
+
+  {{< embed "demo.html" >}}                                   grows to fit the page
+  {{< embed src="demo.html" size="m" caption="Drag the slider" >}}
+  {{< embed src="/demos/bode.html" size="screen" width="wide" >}}
+  {{< embed src="https://example.org/tool/" height="500" >}}
+
+  src      the page: a file in the post's folder, a path under static/ ("/demos/x.html"),
+           or a full https:// address
+  size     auto    grow to fit the page (default for your own pages)
+           xs 240px · s 360px · m 520px (default for other sites) · l 720px · xl 900px
+           screen  the height of the window below the site header
+  height   exact height instead of size: 600 (pixels) or any CSS length ("70vh")
+  ratio    keep a shape instead: "16:9", "4:3", "1:1"
+  width    text  the width of the text column (default)
+           wide  out to the edges of the reading panel
+           full  the whole width of the window
+  caption  text under the frame (Markdown allowed)
+  title    name read out by screen readers (default: the caption or the file name)
+  open     false hides the "Open full page" link under the frame
+  border   false drops the frame's border and rounded corners
+
+  Pages on other sites can't be measured, so they never grow to fit: give them a size,
+  height or ratio (m is used otherwise). Some sites refuse to be shown in a frame at all. */ -}}
+{{- $p := . }}
+{{- $get := dict }}
+{{- if .IsNamedParams }}{{ $get = .Params }}{{ else }}{{ with .Get 0 }}{{ $get = dict "src" . }}{{ end }}{{ end }}
+{{- $src := $get.src | default "" }}
+{{- if not $src }}{{ errorf "embed: no page given at %s. Use {{< embed \"page.html\" >}} or {{< embed src=\"page.html\" >}}." .Position }}{{ end }}
+
+{{- $url := "" }}
+{{- $local := true }}
+{{- with .Page.Resources.Get $src }}
+  {{- $url = .RelPermalink }}
+{{- else }}
+  {{- if findRE `^(https?:)?//` $src }}
+    {{- $url = $src }}{{ $local = false }}
+  {{- else }}
+    {{- $url = $src | relURL }}
+    {{- if not (fileExists (path.Join "static" $src)) }}
+      {{- warnf "embed: %q is neither in the post's folder nor under static/ (%s)" $src .Position }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+{{- $sizes := dict "xs" "240" "s" "360" "small" "360" "m" "520" "medium" "520" "l" "720" "large" "720" "xl" "900" }}
+{{- $size := $get.size | default (cond $local "auto" "m") | string | lower }}
+{{- $height := "" }}
+{{- with $get.height }}
+  {{- $height = string . }}
+{{- else }}
+  {{- if eq $size "screen" }}{{ $height = "screen" }}
+  {{- else if ne $size "auto" }}
+    {{- $height = index $sizes $size }}
+    {{- if not $height }}{{ warnf "embed: unknown size %q at %s (use auto, xs, s, m, l, xl or screen)" $size .Position }}{{ $height = "520" }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- if and (not $local) (not $height) (not $get.ratio) }}{{ $height = "520" }}{{ end }}
+
+{{- $width := $get.width | default "text" | lower }}
+{{- if not (in (slice "text" "wide" "full") $width) }}{{ warnf "embed: unknown width %q at %s (use text, wide or full)" $width .Position }}{{ $width = "text" }}{{ end }}
+{{- $caption := $get.caption | default "" }}
+{{- $title := $get.title | default ($caption | plainify) | default (path.Base $src) }}
+{{- $open := ne (string ($get.open | default "true")) "false" }}
+{{- $border := ne (string ($get.border | default "true")) "false" }}
+
+<figure class="embed embed--{{ $width }}{{ if not $border }} embed--bare{{ end }}">
+  {{ partial "html-frame.html" (dict "src" $url "title" $title "height" $height "ratio" $get.ratio "fit" $local "class" "embed-frame" "loading" "lazy") }}
+  {{- if or $caption $open }}
+  <figcaption class="embed-caption">
+    {{- with $caption }}<span class="embed-caption-text">{{ . | $p.Page.RenderString }}</span>{{ end }}
+    {{- if $open }}<a class="embed-open" href="{{ $url }}" target="_blank" rel="noopener">{{ i18n "openFullPage" }} {{ partial "icon.html" "link" }}</a>{{ end }}
+  </figcaption>
+  {{- end }}
+</figure>
+{{- /* */ -}}

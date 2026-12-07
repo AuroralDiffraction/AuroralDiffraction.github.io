@@ -108,9 +108,33 @@ content/interactive/gm-id-method/
 └── page.html      the page, unchanged
 ```
 
-`hugo new content interactive/my-demo/index.md` creates the `index.md`. The page is shown inside the
-site in a frame that grows to its height and passes on the light/dark theme. Details are in
+`hugo new content interactive/my-demo/index.md` creates the `index.md`. With `fullpage: true` the page
+appears right under the site header, edge to edge; without it, framed inside the post layout. Either
+way the frame grows to the page's height and passes on the light/dark theme (`height: screen` for
+app-like pages). Details are in
 [ADDING-POSTS.md](ADDING-POSTS.md#2b-a-complete-html-page--an-interactive-post).
+
+To show an HTML page inside a blog post, put it in the post's folder and write
+`{{< embed "demo.html" >}}`, with options such as `size="m"`, `size="screen"`, `width="wide"` or
+`ratio="16:9"` ([ADDING-POSTS.md, 2c](ADDING-POSTS.md#2c-an-html-page-inside-a-markdown-post-embed)).
+
+## Add links to the Resources page
+
+Edit `data/resources.yaml`: categories first, then links with `title`, `url`, `category` (one id or a
+list), and optional `description` and `tags`
+([ADDING-POSTS.md, section 4](ADDING-POSTS.md#4-resources-links-to-other-sites)).
+
+## Edit the local model panel on the home page
+
+Edit `data/llama.yaml`: `machines` (hardware) and `setups` (one button per model, grouped by machine, with its `llama serve`
+command). Hide it with `params.homeLlama: false`
+([ADDING-POSTS.md, section 5](ADDING-POSTS.md#5-local-model-setups-on-the-home-page)).
+
+## Test local models and post the results
+
+`python tools/model-tests/run_tests.py` runs the prompts in `tools/model-tests/prompts.yaml` on
+setups from `data/llama.yaml` through the pi agent, and writes speeds, settings and outputs into a
+blog post shown with `{{< model-tests >}}`. See [tools/model-tests/README.md](tools/model-tests/README.md).
 
 ## Add a project
 
@@ -155,6 +179,10 @@ cover:
 config.yml                  site settings, languages (hero text per language), menu, social links
 content/blog/               blog posts (Markdown)
 content/interactive/        interactive posts (index.md + a self-contained HTML page)
+content/resources/          intro text of the Resources page
+data/resources.yaml         the Resources page's categories and links
+data/llama.yaml             the home page's local model setups (also read by the model tests)
+tools/model-tests/          model test script, its prompts and the template of a results post
 content/projects/           projects (Markdown)
 content/about.md            about page (about.zh.md for Chinese)
 content/**/*.zh.md          Chinese versions of pages (same name as the English file + .zh)

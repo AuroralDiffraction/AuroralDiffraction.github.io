@@ -10,6 +10,10 @@ The site has two places for writing:
 Both show up under *Latest writing* on the home page, in search, in the tag pages and in the RSS feed.
 Interactive posts get a small violet **Interactive** label in lists.
 
+Links to other sites go on the **Resources** page ([section 4](#4-resources-links-to-other-sites)),
+your local model commands in a panel on the home page ([section 5](#5-local-model-setups-on-the-home-page)),
+and model test results in posts made by a script ([section 6](#6-model-test-posts)).
+
 Every post can also have a Chinese version (or be written in Chinese only), see
 [Writing in two languages](#3-writing-in-two-languages).
 
@@ -122,14 +126,25 @@ This also works for an embedded video, a `<table>` with merged cells, or a small
 Leave a blank line before and after an HTML block so the Markdown around it is still processed.
 
 Don't paste a complete HTML document (one with its own `<html>`, `<head>` and `<style>`) into a
-Markdown post: its styles would clash with the site's. That is what interactive posts are for.
+Markdown post: its styles would clash with the site's. Put it next to the post and show it with the
+[`embed` shortcode](#2c-an-html-page-inside-a-markdown-post-embed) instead, or make it an
+interactive post of its own.
 
 ### 2b. A complete HTML page → an interactive post
 
 Use this for a self-contained page, such as an explainer with live plots exported from Claude or
-written by hand. The page keeps its own design and scripts. The site wraps it with the site header,
-title, date, tags and an **Open full page** button, and shows it in a frame that grows to the
-page's full height, so readers scroll the site normally and never get a second scrollbar.
+written by hand. The page keeps its own design and scripts. It can be shown two ways:
+
+- **Full page** (`fullpage: true`): the site header, then your page right underneath, edge to edge,
+  as if it were a page of the site. The title, date, tags, an **Open full page** button and any notes
+  follow below the page. The gm/ID tutorial uses this, and new posts made from the template do too.
+- **Framed** (`fullpage: false`, or leave it out): the site's title, date and tags on top, then the
+  page in a rounded panel.
+
+Either way the page sits in a frame that grows to its full height, so readers scroll the site
+normally and never get a second scrollbar. To make every interactive post full page without
+writing `fullpage` in each, set `interactiveFullPage: true` under `params` in `config.yml`; a post's
+own `fullpage` still wins.
 
 **Steps**
 
@@ -152,6 +167,7 @@ page's full height, so readers scroll the site normally and never get a second s
    description: "Step through a successive-approximation conversion bit by bit."
    tags: ["analog", "data converters"]
    html: "page.html"
+   fullpage: true
    ---
    ```
 
@@ -176,11 +192,12 @@ The gm/ID tutorial, `content/interactive/gm-id-method/`, is a working example of
 | Field | What it does |
 |---|---|
 | `html` | Which HTML file in the folder to show. Can be left out if the folder has only one `.html` file. |
-| `height` | A fixed frame height in pixels, e.g. `height: 800`. Leave it out and the frame grows to fit the page. Set it for pages designed to fill the screen (full-height canvas, a game, a page with its own scrolling panels), which would otherwise keep stretching. |
+| `fullpage` | `true`: show the page full page under the site header. `false`: show it framed in the post layout. Default: `interactiveFullPage` in `config.yml` (off). |
+| `height` | Leave it out and the frame grows to fit the page. `height: screen` makes it exactly the height of the window below the site header, with the page scrolling inside it: use this for app-like pages (a full-height canvas, a game, a page with its own sticky menus or scrolling panels), which would otherwise keep stretching or lose their sticky parts. A number such as `height: 800` fixes it in pixels. |
 
 Anything you write in `index.md` below the front matter (notes, a download link, references with
-`[@key]` citations) appears in a normal text panel underneath the interactive page. Leave it empty
-for none.
+`[@key]` citations) appears in a normal text panel underneath the interactive page (in full-page
+mode, under the title and tags that follow the page). Leave it empty for none.
 
 **Making a page fit in well**
 
@@ -192,15 +209,61 @@ for none.
   page (`href="#results"`) scroll to that section.
 - **Fonts and libraries.** Loading them from a CDN (Google Fonts, cdnjs, jsDelivr) is fine.
 - **Search.** The page's visible text is indexed, so readers can find it with the site search.
-- **Title.** The site shows the `title` from `index.md` above the frame. The page can still have its
-  own large heading inside.
+- **Title.** Framed, the site shows the `title` from `index.md` above the frame. Full page, the
+  page's own heading is what readers see first, so give the page one; the site's title follows
+  below the page and is used for the browser tab, search and link previews.
+- **Background.** Full page, the page's own background fills the window, so give `body` a
+  background colour (dark and light) rather than leaving it transparent.
+
+### 2c. An HTML page inside a Markdown post: `embed`
+
+To show a complete HTML page (a small simulator, a chart, a calculator) in the middle of a normal
+blog post, put the `.html` file in the post's folder and use the `embed` shortcode where it should
+appear:
+
+```markdown
+Here is the step response; drag the damping slider.
+
+{{< embed "step-response.html" >}}
+
+The overshoot drops as ζ rises…
+```
+
+The page appears in a frame inside the text, follows the light/dark theme and grows to its own
+height. Under it is a small **Open full page** link. More options:
+
+```markdown
+{{< embed src="step-response.html" size="m" caption="Drag the **damping** slider" >}}
+{{< embed src="/demos/bode.html" size="screen" width="wide" >}}
+{{< embed src="smith.html" ratio="1:1" width="text" open="false" >}}
+{{< embed src="https://example.org/tool/" height="600" >}}
+```
+
+| Option | Values |
+|---|---|
+| `src` (or the first value) | A file in the post's folder (`demo.html`), a file under `static/` (`/demos/bode.html` for `static/demos/bode.html`, handy for a page used by several posts), or a full `https://` address. |
+| `size` | `auto`: grow to fit the page (default for your own pages). Fixed heights with the page scrolling inside: `xs` 240 px, `s` 360 px, `m` 520 px (default for other sites), `l` 720 px, `xl` 900 px. `screen`: the height of the window below the site header. |
+| `height` | An exact height instead of `size`: `600` (pixels) or any CSS length such as `"70vh"`. |
+| `ratio` | Keep a shape instead: `"16:9"`, `"4:3"`, `"1:1"`. The height follows the width. |
+| `width` | `text`: the width of the text (default). `wide`: out to the edges of the reading panel. `full`: the whole width of the window. |
+| `caption` | Text under the frame; Markdown is allowed. |
+| `title` | The name screen readers announce (default: the caption, or the file name). |
+| `open` | `false` hides the **Open full page** link. |
+| `border` | `false` drops the frame's border, shadow and rounded corners, for pages that should blend in. |
+
+A post with embedded pages needs to be a folder (`content/blog/my-post/index.md` with the `.html`
+files next to it), just like a post with images. Pages from other sites can't be measured, so they
+never grow to fit: give them a `size`, `height` or `ratio` (`m` otherwise). Some sites refuse to be
+shown in frames at all; for those, link to them instead. A typo in `src` shows up as a warning when
+Hugo builds.
 
 **About other `.html` files in `content/`**
 
 Only Markdown files become pages on this site (set by `contentTypes` in `config.yml`). An `.html`
 file anywhere in `content/` is published unchanged at the matching address. For example,
 `content/blog/scratch.html` would be reachable at `/blog/scratch.html`, but with no site header and
-no entry in any list. To have an HTML page listed and framed in the site, use the folder setup above.
+no entry in any list. To have an HTML page listed and shown in the site, use the folder setup above,
+or `embed` it in a post.
 
 ---
 
@@ -310,6 +373,119 @@ Read it through once before publishing: AI translations often slip on technical 
 
 ---
 
+## 4. Resources: links to other sites
+
+The **Resources** tab (`/resources/`) lists links to other sites, grouped by category, with buttons
+to show one category and a box to filter by text. The links live in one file,
+`data/resources.yaml`:
+
+```yaml
+categories:
+  - id: analog                                   # used by links below, and as /resources/#analog
+    name: { en: "Analog and IC design", zh: "模拟与集成电路设计" }
+    description: "Reading and references for analog circuits."   # optional
+
+links:
+  - title: ngspice
+    url: https://ngspice.sourceforge.io/
+    category: [eda, analog]                      # one id, or a list to show it in several groups
+    description: "Open-source mixed-signal circuit simulator."    # optional
+    tags: [simulator, free]                      # optional small labels
+```
+
+- Categories appear in the order written; links appear in each category in the order written.
+- A new category is one more entry under `categories:`; a link whose category isn't listed there
+  goes under **Other**.
+- Any `name`, `title` or `description` can be plain text (shown in both languages) or one text per
+  language, `{ en: "…", zh: "…" }`.
+- Links are also found by the site search.
+- Text above the links (an introduction) goes in `content/resources/_index.md` and
+  `_index.zh.md`.
+
+## 5. Local model setups on the home page
+
+The home page has a panel, under *Latest writing*, with the `llama serve` commands for the models
+you run locally, grouped by machine: each machine shows its specs and a button per model (with its decode speed),
+and a button expands to show that model's details and a copyable command.
+It comes from `data/llama.yaml`:
+
+```yaml
+title: { en: "Local models on my hardware", zh: "在我自己的硬件上运行的模型" }
+intro: "The `llama serve` commands I use at home."
+
+machines:                     # the computers the setups run on
+  - id: desktop
+    name: "Desktop PC"
+    specs: ["RTX 4070 Ti SUPER, 16 GB", "Core i7-14700KF", "32 GB DDR5-6800"]
+
+setups:                       # one button each, grouped under their machine
+  - name: "Qwen4 35B A3B"     # required: button label
+    machine: desktop          # id from machines (else under "Other hardware")
+    model: "unsloth/Qwen4-35B-A3B-GGUF"
+    modelUrl: "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"
+    quant: "UD-Q2_K_XL"
+    prefill: 1850             # tok/s, prompt processing
+    decode: 107               # tok/s, generation
+    context: 130000           # tokens, shown as 130k (131072 as 128k)
+    kv: q4_0                  # KV cache type, shown under the context
+    statsNote: "Mean over 150 answers."              # how the numbers were measured
+    notes: "Experts of 24 blocks in system RAM."     # Markdown
+    post: /blog/qwen4-35b-a3b-razavi-bench/         # link to a write-up
+    shell: powershell         # highlighting: bash (default), powershell, cmd
+    command: |                # required: the command, line breaks kept
+      llama serve `
+        -m "model.gguf" `
+        -ngl all
+```
+
+Each model's details open with a small strip of three numbers: **prefill** (prompt processing),
+**decode** (generation) and **context** size. Write plain numbers and the units are added; text such
+as `"~1.8k"` is shown as written; a missing one shows as "—". Everything else can be left out too.
+
+**Where the command lives.** Write it in `command:` as above, or keep it in a file of its own and
+point to it with `commandFile:` instead, e.g. a PowerShell script you also run by hand:
+
+```yaml
+  - name: "Qwen4 35B A3B"
+    machine: desktop
+    commandFile: llama-commands/qwen4-35b-a3b.ps1   # path from the repo folder
+```
+
+The home page shows the file's contents, and the model test script runs it. Lines starting with `#`
+are comments: shown on the page, skipped when running. The highlighting and line-continuation
+style come from the extension (`.ps1`, `.sh`, `.cmd`/`.bat`) unless you set `shell:`. Keep the file
+inside the repo so GitHub can build the page from it.
+
+Add a setup by copying an entry under `setups:`; add another computer under `machines:`. As on the
+Resources page, any text can be one per language. Hide the panel with `homeLlama: false` under
+`params` in `config.yml`.
+
+## 6. Model test posts
+
+`tools/model-tests/run_tests.py` tests the setups from `data/llama.yaml` on a set of prompts
+(`tools/model-tests/prompts.yaml`) through the pi coding agent, and writes the results into a blog
+post: prefill and decode speed, time, settings, and what the model made. Run it from the repo
+folder and answer its questions:
+
+```powershell
+python tools/model-tests/run_tests.py
+```
+
+A new post is made from `tools/model-tests/post-template.md` as a draft, with a section per
+prompt. The results appear wherever the post has a `model-tests` shortcode:
+
+```markdown
+{{< model-tests summary="true" >}}          a table of all models and prompts
+{{< model-tests prompt="pelican-svg" >}}    one prompt: its text and a card per model
+```
+
+Each card shows the prefill, decode and time, the SVG as a picture or the HTML scene in a frame
+(sandboxed, so model-written code can't reach the site), the answer, a link to the thinking, and
+the settings with the full command. Details, options and requirements are in
+`tools/model-tests/README.md`.
+
+---
+
 ## Preview on your computer
 
 Install Hugo once. On Windows, in PowerShell:
@@ -348,7 +524,8 @@ the log under *Build* names the file and line that caused it.
 | Post shows locally but not live | Not pushed yet, or the GitHub build failed (check Actions) |
 | Image is missing | The image isn't in the post's folder, or the file name's capitals differ (`Layout.PNG` ≠ `layout.png`; GitHub is case-sensitive, Windows isn't) |
 | Interactive post says “The interactive page for this post is missing” | No `.html` file in the folder, or `html:` names a file that isn't there |
-| Interactive page keeps growing or is cut off | Add `height: 800` (or a value that suits it) to `index.md` |
+| Interactive page keeps growing, is cut off, or loses its sticky menu | Add `height: screen` (fill the window, page scrolls inside) or `height: 800` to `index.md`; for `embed`, `size="screen"` or `size="l"` |
+| An `embed` is empty | The page refuses to be framed (many big sites do), or `src` is misspelt: the build log shows a warning for a missing file |
 | Interactive page ignores the site's dark/light switch | Its CSS doesn't style `:root[data-theme="dark"]`. Optional, see above |
 | A tag links to a strange address | The tag contains `/`. Use words and spaces only. |
 | A translation shows up as a separate post with an **EN**/**中** label | The file names don't match: it must be exactly the original's name plus `.zh` (`bandgap.zh.md` next to `bandgap.md`, `index.zh.md` next to `index.md`) |

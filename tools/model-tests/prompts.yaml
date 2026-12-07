@@ -1,0 +1,22 @@
+# Prompts for run_tests.py. Each one is sent to the model exactly as written, one at a time.
+#   id      short name: used in file names and in {{< model-tests prompt="<id>" >}}
+#   title   heading for the prompt's section in the post
+#   kind    what the answer should contain, so it can be shown on the page:
+#             svg   an SVG picture (shown as an image)
+#             html  a web page (shown in a frame)
+#             text  anything else (the answer is shown as text)
+#   prompt  the prompt; use `|` to keep line breaks
+
+prompts:
+  - id: pelican-svg
+    title: "SVG: a pelican riding a bike"
+    kind: svg
+    prompt: "Generate an SVG of a pelikan riding a bike."
+
+  - id: dragonrider-aerie
+    title: "Three.js: a voxel dragonrider aerie"
+    kind: html
+    prompt: |
+      Build a self-contained HTML scene with Three.js from cdnjs featuring a dragonrider aerie on a sea stack, with perches, a hatchery, and a windlass. 
+      The aerie occupies a flat-topped sea stack, reached by a rope windlass from the shore. Four projecting stone perches ring the central hatchery, a vaulted cave with sand nests and a smoke hole. A timber landing deck holds a hoist crane and harness racks, while switchback stairs connect the perches to a water-level boathouse.
+      Render it as a deliberate 3D voxel model built from visible cubic blocks, with clear depth, readable silhouettes, and solid spatial relationships.

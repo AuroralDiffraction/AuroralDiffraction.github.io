@@ -20,4 +20,17 @@
   "content" ($text | htmlUnescape | truncate 5000 | htmlUnescape)
 ) }}
 {{- end }}
+{{- /* Links from the Resources page (data/resources.yaml). */}}
+{{- range (site.Data.resources | default dict).links }}
+{{- $desc := partial "i18n/text.html" (.description | default "") }}
+{{- $items = $items | append (dict
+  "title" (partial "i18n/text.html" .title)
+  "url" .url
+  "section" (i18n "sectionResource")
+  "lang" "" "langLabel" "" "date" ""
+  "summary" ($desc | plainify)
+  "tags" (.tags | default slice)
+  "content" (printf "%s %s" $desc .url)
+) }}
+{{- end }}
 {{- $items | jsonify }}

@@ -1,0 +1,654 @@
+The user wants a self-contained HTML scene using Three.js from cdnjs, with a dragonrider eyrie (dragon-roosting fortress) on a sea stack (isolated rock), including perches, a hatching chamber, and a windlass. Let's build a rich single HTML file.
+
+Design:
+- Ocean plane with animated waves (simple vertex displacement, or just a shader / or animate vertices of plane geometry).
+- Tall rock with a sea stack with jagged rock formations (cone/cylinder geometry with noise).
+- Eyrie (dragon-roosting fortress) platform on top: stone walls, perches (posts with crossbars), hatching chamber (small round hut with dome roof), windlass (drum, crank, rope going down to the stack — maybe a basket too), maybe ropes too.
+- Dragon flying around circling? Optional but nice. A dragonrider silhouette too. Keep it within a reasonable scope.
+- Lighting: dusk sun, directional light, hemisphere, fog.
+- OrbitControls: available via cdnjs? Does cdnjs have three/examples/js/controls/OrbitControls.js for r128? cdnjs hosts three.js core at https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js. Examples js on cdnjs? cdnjs typically only hosts core builds. OrbitControls for r128 is on a different CDN (jsdelivr). To keep self-contained with cdnjs, I can write a minimal orbit control myself (simple mouse drag orbit + wheel zoom). This avoids dependency issues. Let's implement simple orbit controls inline.
+
+Use three r128 min build from cdnjs (classic global THREE). Write custom controls: drag to orbit, wheel to zoom, auto-rotate optional.
+
+Scene composition:
+- Sky: gradient via large sphere with shader, or just fog + background color. Could also be a hemisphere gradient with a canvas texture, or a simple approach: scene.background color + fog; sun sprite.
+- Sea: large PlaneGeometry with MeshStandardMaterial, animating vertices in animate() with gerstner-like sine waves. Use low segments (e.g., 80x80) for performance.
+- Sea stack: stacked cylinder geometry with random vertex noise, plus smaller spires.
+- Top plateau: flattened cylinder rock.
+- Eyrie (dragon-roosting fortress): stone base, watchtower, hatching chamber (cylinder + cone dome), perches (wooden posts with crossbars and rope wraps), windlass on the platform (2 uprights, drum, crank handle, rope to a hanging basket), some crates/props, torches with point lights + flame sprites.
+- Dragon: simple stylized dragon made from primitives (body sphere/elongated, wings that are planes that flap, tail), flying around circling the spire. Add a dragonrider silhouette on the dragon (simple figure). Nice accent for "dragonrider eyrie."
+- Birds? Optional, skip.
+- Clouds: some billboard sprites or flat spheres, optional.
+
+Lighting: directional sun (warm), hemisphere light, orange point light for torch flames with flicker.
+
+Fog for atmosphere.
+
+Write the file to the working directory, e.g., `dragonrider-aerie.html`. Then open it? Can't render, but at least can sanity-check by extracting the JS and running node? Might be heavy. Extract and quick syntax check with node --check? The script uses browser APIs but node --check just parses, so that's fine. Let's write carefully, then extract the script and run node --check.
+
+Let's write the code.
+
+Key details:
+
+Noise on rocks: use simple pseudo-random displacement:
+```js
+function roughen(geo, amt){ const pos = geo.attributes.position; for(let i=0;i<pos.count;i++){ ... scale x,y,z by (1 + amt*(rand)) } }
+```
+But this makes normals weird — recompute normals with flat shading. Use MeshStandardMaterial with flatShading true, low-poly look. Nice aesthetic.
+
+Sea waves: keep base positions, y = sum of sines. Animate by phase.
+
+Windlass: 2 A-frame uprights (boxes), horizontal drum (cylinder), crank (small cylinder + offset handle), rope = thin cylinder from drum to a hanging basket (open cylinder). Rope length maybe from drum down over edge — actually windlass could hoist supplies up from a boat, or lower a basket into the hatchery. Place windlass on the top platform, rope hanging over edge with basket suspended below the platform level — cool visual: a basket dangling from a rope on the side of the spire.
+
+Hatching chamber: dome hut with warm light inside (point light + emissive window), glowing eggs (spheres) on a ledge near the door.
+
+Perches: 3–4 wooden posts with angled crossbars, rope coil (torus), a dragon sleeping on one of them? Can add a small sleeping dragon blob. Keep it simple: one perched dragon with folded wings.
+
+Dragon flight: group with position on a circle around the spire, banked, wings flapping (sin rotation.z). Body: use stretched spheres; head; tail cone; wings: 2 planes or triangle shapes (using ShapeGeometry or simple BufferGeometry triangle) attached with pivot at shoulder, rotating to flap.
+
+Rider: small capsule-like figure on dragon's back (sphere + torso), simple.
+
+Torch: cylinder shaft + emissive cone flame + point light, flicker intensity in animate.
+
+UI: small overlay text with title + controls hint.
+
+Renderer: antialias, shadows enabled (PCFSoft), shadow camera set on sun.
+
+Performance is fine.
+
+Let's write the code. Aim for about 600–700 lines. Use r128 from cdnjs: https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js — well-known stable URL.
+
+Custom orbit controls:
+```js
+let theta=Math.PI*0.25, phi=Math.PI*0.42, radius=90, target=new THREE.Vector3(0,25,0);
+```
+Drag updates theta/phi; wheel adjusts radius clamped; touch support is optional basic.
+
+Auto-rotate slowly when idle.
+
+Camera position computed each frame: x = target.x + r*sin(phi)*sin(theta) etc.
+
+Sea: PlaneGeometry(600,600,90,90), rotated -PI/2, material color deep blue, roughness, metalness 0.1... animate vertices: store original x,y (plane local coords before rotation; easier to modify z in plane's local space before rotation: geometry is XY plane, z after rotation is up. Rotate mesh -90 on x so local z becomes world y. So displace local z.)
+
+Waves: z = A1*sin(x*0.08 + t) * cos(y*0.06 + t*0.7)... keep amplitude modest near rocks? Just leave uniform, fine.
+
+Also update geometry.computeVertexNormals() each frame — with 91x91=8281 vertices OK.
+
+Sea stack: build several stacked cylinders with decreasing radius and random offsets, roughened. Plus top platform.
+
+Rocks at waterline: a few small cones.
+
+Let's define the layout: main spire at origin. Top of spire at y≈30. Eyrie platform at y=30.
+
+Spire construction:
+- Cylinder r=6..4, y=0 to 20, roughen.
+- y=18..26 cylinder r=4..7 (wider capital for the eyrie base) actually eyrie sits on a wider cap: make cone frustum.
+- Top plateau: cylinder r=7, h=2, y≈30.
+
+Easier: build a single tall "stack" with lathe or stacked segments:
+
+```js
+function stack(){
+  const g = new THREE.Group();
+  // base below water
+  seg(10,14,0,2, ...)
+}
+```
+
+Make helper `rockSeg(rTop,rBot,h,y,seed)` that creates a CylinderGeometry with radialSegments 10, heightSegments 3, roughens, flat shaded.
+
+Segment plan (y from 0 at water level... sea at y=0):
+1. r 9→7, y -4→4 (below water)
+2. r 7→5.5, y 4→12
+3. r 5.5→6.5, y 12→20 (slight bulge)
+4. r 6.5→5, y 20→27
+5. Cap: r 5→8, y 27→31 (flares up to platform)
+6. Platform disc r 8, y 31→33 flat top.
+
+Spire height ~31, platform top y=33.
+
+Also a secondary thin spire offset (x=18,z=-8) with a bird or smaller perch — nice.
+
+Eyrie structures on platform (y0=33):
+- Stone wall ring: several box segments forming partial wall with crenellations? Or just a low wall ring: use 12 box segments around radius 7 with gaps. Nice.
+- Hatching chamber at (-3, y0, -2): cylinder r=3, h=4, dome (hemisphere r=3), door (dark box), glowing window (small emissive plane), warm point light inside. Eggs: 3 spheres near door.
+- Windlass at (4.5, y0, 2): 2 A-frame uprights, drum at height 2, crank, rope going down past edge to basket at y≈12 dangling on side.
+- Perches: 3 posts in a row on front edge (x -1..3, z 4..5): post h=3, crossbar, rope (torus). One has a sleeping dragon.
+- Torches: 2 on wall posts, flames + light.
+- Crates/barrels near hatching chamber.
+- Stairs? Skip; maybe stone steps to a landing at base. Skip.
+
+Dragon circling at radius 22, height 38–45, banked turn, flapping wings. Rider: small figure with helmet, cape? Minimal: torso sphere + head + tiny cape box.
+
+Sleeping dragon on perch: body blob (sphere scaled), tail curve (use small cone chain or TubeGeometry along curve — easier: torus arc?), folded wings (flat cones), head resting. Keep simple: squashed sphere body, cone tail rotated, sphere head, small horns.
+
+Flame: cone with emissive orange material, scale/opacity flicker.
+
+Sky: scene.background = color; add fog matching. Add a large sun sphere/disk in the distance + gradient? Use a canvas gradient texture on a large sphere. Let's do a simple gradient sky dome via canvas texture — about 15 lines, looks much better.
+
+Stars? Dusk — skip.
+
+Clouds: some flat white spheres high up, cheap. Maybe 5 puffy clouds (groups of spheres), drifting slowly.
+
+Birds: skip.
+
+Water foam ring around spire: slightly larger darker circle? Use a ring mesh with translucent white, y=0.15, radius around spire base. Simple static ring with noise? Just a circle geometry with opacity 0.25, scale pulse. OK, small.
+
+Shadows: sun castShadow, platform and structures cast, sea and rocks receive. Shadow map 2048, camera bounds ±60.
+
+Flicker torches + hatching chamber light.
+
+Animation loop with clock.
+
+Resize handler.
+
+Overlay: title "The Aerie of the Windlass" or something, hint text.
+
+Let's write. Note r128 API: THREE.CylinderGeometry (BufferGeometry) exists (r125+ all geometry is buffer). PlaneGeometry buffer. `geo.attributes.position`. `mesh.material.flatShading` needs material recompile — set flatShading:true on material creation; standard material supports it.
+
+HemisphereLight(skyColor, groundColor, intensity).
+
+Roughening function:
+```js
+function roughen(geo, amt, freq){
+  const p = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i);
+    const n = Math.sin(v.x*12.9898 + v.y*78.233 + v.z*37.719)*43758.5453;
+    const r = n - Math.floor(n); // 0..1
+    const s = 1 + (r-0.5)*amt;
+    p.setXYZ(i, v.x*s, v.y + (r-0.5)*amt*0.5, v.z*s);
+  }
+  geo.computeVertexNormals();
+}
+```
+Hmm, deterministic hash per vertex; adjacent vertices share position so OK. But if I displace y too, seams between stacked segments will show gaps. Since flat shading is low-poly, small mismatches look like cracks. Safer: displace x,z only based on (angle, y), consistent across segments at same height. Simpler: displace x,z radially: scale factor per vertex by hash of rounded position. Since stacked cylinders have different radii and their seam vertices are at different radii, gaps could appear. Use small amounts (0.06) to make gaps invisible, and overlap segments vertically by 0.5 to hide seams.
+
+Alternative approach: build the spire as a single LatheGeometry with profile points, roughen, flat shading. LatheGeometry profile: points (x=radius, y). Then roughen with radial noise: displace x,z by hash(angle,y). This gives a continuous surface without seams.
+
+Let's do it:
+```js
+const profile = [
+ new THREE.Vector2(11, -6),
+ new THREE.Vector2(9, 0),
+ new THREE.Vector2(6.5, 6),
+ new THREE.Vector2(5.2, 12),
+ new THREE.Vector2(6.0, 18),
+ new THREE.Vector2(5.0, 24),
+ new THREE.Vector2(6.2, 27),
+ new THREE.Vector2(8.2, 30.5),
+ new THREE.Vector2(8.6, 33),
+ new THREE.Vector2(0.001, 33.2) // close the top
+];
+```
+Hmm, the top cap needs closing: add a point at x≈0. LatheGeometry with phiSegments 24. Then roughen:
+```js
+For each vertex: angle=atan2(z,x); n = noise(angle*?, y)
+```
+Use a combination: r = radius * (1 + 0.15*sin(angle*3 + y*0.5) + 0.08*sin(angle*7 - y*1.3)). Radial displacement keeps the top/bottom profile rings consistent. Then computeVertexNormals + flat shading? Lathe geometry is smooth by index; to make it flat-shade need to convert to non-indexed: geo = geo.toNonIndexed(); geo.computeVertexNormals(); then material flatShading true — toNonIndexed duplicates vertices so faces become faceted.
+
+Rock material: color 0x6b6b70, roughness 0.95.
+
+Secondary spire: smaller lathe at (20, 0, -12), height ~14, with a perch crossbar on top? Cute: weathered beam on top. OK, add a small crossbeam.
+
+Sea foam: ring geometry radius 10..13 at y 0.1, white, opacity 0.3, around main spire.
+
+Now, sea animation with foam around the moving... no, spire is stationary.
+
+Dragon flight path: center (0, 42, 0), radius 26, angle t*0.25. y bobs sin. Orientation: heading tangent; rotation.y = -angle + PI/2... use lookAt: pos next. Bank: rotation.z = 0.3. Implement with group; inside, model faces +Z. lookAt(next point) will orient -Z? THREE's lookAt makes -Z? Actually Object3D.lookAt points +Z to target for non-cameras? For Object3D, lookAt makes the +Z axis point... cameras look -Z; for other objects, lookAt rotates so +Z faces target? THREE docs: lookAt rotates object so its internal -Z faces...? Actually Object3D.lookAt makes object's positive Z axis point toward target in r128? Historically, objects (non-cameras) have +Z pointing to target, cameras have -Z pointing. Yes: default up handling; for cameras, -Z faces target; for other objects, +Z faces target. So make dragon model facing +Z.
+
+Wing flapping: each wing mesh pivot on body, rotation.z = sin(t*flapSpeed)*0.9 (flap around Z, wings extending along ±X). Wings: use triangle shape mesh:
+```js
+const wingShape = new THREE.Shape(); points (0,0)->(6,1.5)->(9,-0.5)->(4,-2.5)->(0,-1)?
+```
+Simpler: THREE.ShapeGeometry with points, double-sided material, dark red membrane. Wing group at shoulder (x=±1, y=0.6, z=0.5), rotation.z flaps up/down. Left wing mirrors x.
+
+Tail: cone pointing -Z, plus a fin.
+
+Body: sphere scaled (1, 0.9, 2.2) length along z. Head at z=2.8: smaller sphere + snout cone. Horns: two small cones. Neck: cone connecting.
+
+Rider on top at z=-0.2: torso (scaled sphere or capsule = sphere + cylinder), head sphere, legs maybe boxes on either side of dragon body, cape plane behind (red). Keep minimal but visible.
+
+Scale dragon overall ~ group scale 1.6, body length ~6.
+
+Sleeping dragon on perch: another small group, similar but sitting, wings folded (cones on either side), head down.
+
+Torch: group: shaft (dark cylinder h 1.6), flame cone (emissive orange, maybe 2 nested cones), PointLight(0xff8830, 1.2, 12). Flicker: intensity = base + noise; flame scale y jitter.
+
+Hatching chamber glow: emissive plane window + warm PointLight inside, subtle pulse.
+
+Rope from windlass: cylinder radius 0.05 from drum top going down to basket. Basket: open cylinder (cylinder r .5 h .6, openEnded, brown), with rope? Add torus ring for rim. Hanging from rope at y from 33+2.4 down to y≈14, positioned outside the edge: drum at (4.5,y0,2), rope goes over edge: place basket at (10.5, 15, 4.5) outside the platform (platform radius 8.6). Rope slanted: create cylinder between two points: helper `strut(a,b,r,mat)` using midpoint/quaternion. Nice helper, also useful for crossbars and ropes.
+
+Helper:
+```js
+function strut(a,b,r,mat){
+ const d=new THREE.Vector3().subVectors(b,a);
+ const len=d.length();
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,6),mat);
+ m.position.copy(a).add(b).multiplyScalar? -> mid
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+ return m;
+}
+```
+Careful with order: position = a + d/2 before normalize.
+
+Wall ring: 14 segments of radius 8.2 with gaps for openings? Add merlons (small boxes) on top of each. Leave a gate gap on one side.
+
+Also add a dock/landing on secondary spire: small platform + ladder to sea? Skip ladder, maybe a rowboat at base? A tiny boat (stretched box) floating on the sea near the base, bobbing. Cute detail showing windlass use. Add simple boat: hull = box scaled + ends; rock. Bob animation with sin. OK, add.
+
+Clouds: 6 groups of 3–5 spheres, white, slightly emissive-ish MeshLambert? Use MeshStandard with fog:false? At distance fog hides them. Put clouds at radius 120–180, y 40–70, drift slowly around center. Fog density: use Fog(color, 120, 400).
+
+Sun: directional light position (60, 40, -30)? Dusk: sun low: (80, 18, -60), color 0xffa050. Plus a visible sun disk: sphere r=8 at far position (-?), emissive. Position opposite camera view... just place at directional light position normalized*400, MeshBasicMaterial, fog false.
+
+Sky gradient: canvas 1x256 gradient from top #1a2a52 to horizon #ff9a5a? Dusk: top deep blue #232a4d, middle rose, horizon orange. Map to sphere with BackSide. Fog color to match horizon-ish 0xd88a60... hmm, fog on sea: color to pick 0xc97b56-ish? Sea color deep blue 0x1f4d6e with slight specular. Fog color to pick 0xd88a60-ish? Let's do: fog color 0xd88a60, sky gradient bottom similar 0xd88a60, top 0x1b2447. Good.
+
+Hemisphere light: sky 0x5570aa, ground 0x30241a, 0.5. Ambient? Hemisphere is enough + directional 1.1.
+
+Shadow camera: left/right/top/bottom ±70, near 1 far 250. Set light.shadow.mapSize 2048.
+
+Renderer: outputEncoding default in r128 is fine; shadowMap.enabled = true, type PCFSoftShadowMap. ToneMapping ACESFilmic exposure 1.1 for better look (r128 supports ACESFilmicToneMapping).
+
+Overlay HTML/CSS: title top-left, controls bottom, font system, pointer-events none.
+
+Camera controls code:
+
+```js
+let theta=2.6, phi=1.15, dist=95;
+const target=new THREE.Vector3(0,26,0);
+function updateCamera(){
+ camera.position.set(
+  target.x + dist*Math.sin(phi)*Math.cos(theta),
+  target.y + dist*Math.cos(phi),
+  target.z + dist*Math.sin(phi)*Math.sin(theta));
+ camera.lookAt(target);
+}
+```
+phi from vertical: phi=1.15 rad ~66° (height factor cos=0.4). Clamp phi to [0.15, 1.45], dist [30, 260].
+
+Events: mousedown/mousemove/mouseup, touchstart/move, wheel. Auto-rotate: theta += 0.0006 per frame when not dragging... add a small drift.
+
+Also damping: keep velocity? Simple: direct.
+
+OK let's write the file. Path: `dragonrider-aerie.html` in cwd. Then extract script and node --check.
+
+Let me write the code fully.
+
+Also add subtle audio? No, keep visual only.
+
+Another embellishment: birds? Skip. Ropes between perch posts (catenary-ish using strut segments of 2 straight lines). Use 2 straight struts sagging? OK.
+
+Flag/banner on hatching chamber: pole + waving plane? Static triangle flag. Add a small pennant.
+
+Eggs: 3 scaled spheres (0.35) in a nest near hatching chamber door (torus nest).
+
+Let me count lights: directional (sun) + hemisphere + 2 torch points + hatching chamber point + maybe basket lantern? Keep point lights to 3 for perf. OK.
+
+Write the code.
+
+Dragon flapping pivot: wing group; geometry is a Shape in XY plane, extending +X, then left wing rotated y=PI. Flap: rotation.z of right wing group = base + sin; left mirrored with rotation.z = -(sin) if geometry extends +X for both after y=PI rotation, then rotation.z positive moves tip up for right; left after y rotation, rotation.z positive moves... to mirror, set leftWing.rotation.z = -flap. OK — visual check impossible, but symmetric enough.
+
+Sleeping dragon on perch: make a `makeDragon(scale, folded)` function returning group; flight dragon has wings open with flap animation reference; sleeping one folded (wings as flat cones against body). Simpler to make two builders but share parts. To manage complexity, write a buildDragon(opts) with flag.
+
+Rider only on flying dragon.
+
+OK, code:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerie on the Sea Stack</title>
+<style>
+ html,body{margin:0;height:100%;overflow:hidden;background:#0e1430;}
+ #hud{position:fixed;left:16px;top:14px;color:#f5e9d0;font-family:Georgia,serif;text-shadow:0 2px 8px #000;pointer-events:none;}
+ #hud h1{font-size:20px;margin:0;letter-spacing:2px;}
+ #hud p{margin:4px 0 0;font-size:12px;opacity:.8;}
+ #hint{position:fixed;right:16px;bottom:12px;color:#d8c9a8;font-family:system-ui;font-size:11px;opacity:.75;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="hud"><h1>⚔ THE WINDLASS AERIE</h1><p>Dragonrider eyrie atop the northern sea stack</p></div>
+<div id="hint">drag to orbit · scroll to zoom</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+... 
+</script>
+</body></html>
+```
+
+Now the JS. Let me draft it in full mentally, then write.
+
+Constants: colors.
+
+```js
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xd08a5f, 130, 420);
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 900);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+```
+
+Sky dome:
+```js
+function skyTexture(){
+ const c=document.createElement('canvas'); c.width=2; c.height=256;
+ const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,256);
+ gr.addColorStop(0,'#141c3f');
+ gr.addColorStop(0.45,'#3a3f6e');
+ gr.addColorStop(0.72,'#b06a52');
+ gr.addColorStop(1,'#e8935c');
+ g.fillStyle=gr; g.fillRect(0,0,2,256);
+ const t=new THREE.CanvasTexture(c); return t;
+}
+const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16), new THREE.MeshBasicMaterial({map:skyTexture(), side:THREE.BackSide, fog:false}));
+```
+Sphere UV: v=0 is top? In three's SphereGeometry uv v=0 is top (north pole)? uv.y = 1 - v? Actually SphereGeometry generates u along phi, v along theta, v=0 at top. Texture y is flipped by default (flipY true). Gradient canvas top = dark blue. With flipY, texture v=0 corresponds to bottom of canvas? Canvas y=0 is top; with flipY, texture row 0 (top of canvas) maps to v=1. Sphere v=1 is top pole? For SphereGeometry, `v = iy / heightSegments`, iy=0 at top, uv is set (u, 1-v). So top pole has uv.y=1 → with flipY, samples top of canvas → dark.
+
+Sun disk:
+```js
+const sunDir = new THREE.Vector3(120, 26, -170);
+sun mesh basic 0xffcf9e fog false; position sunDir.normalize()*560; add a glow sprite? skip.
+```
+
+Lights:
+```js
+const hemi = new THREE.HemisphereLight(0x6a7fb5, 0x2a1f18, 0.55);
+const sun = new THREE.DirectionalLight(0xffa25e, 1.35);
+sun.position.set(120, 38, -170);
+sun.castShadow = true; shadow.camera bounds ±75, near 10 far 400; mapSize 2048; bias -0.0005;
+scene.add(sun, sun.target);
+```
+Directional shadow: target defaults (0,0,0). Light direction from (120,38,-170) → toward origin. OK.
+
+Sea:
+```js
+const seaGeo = new THREE.PlaneGeometry(700, 700, 96, 96);
+const seaBase = seaGeo.attributes.position.array.slice(); // store
+const seaMat = new THREE.MeshStandardMaterial({color:0x1c4a66, roughness:0.35, metalness:0.05});
+const sea = new THREE.Mesh(seaGeo, seaMat); sea.rotation.x=-Math.PI/2; sea.receiveShadow=true;
+```
+Animate:
+```js
+const pos=seaGeo.attributes.position;
+for i: x=base[i*3], y=base[i*3+1];
+ z = 0.35*Math.sin(x*0.11+t*0.9)+0.28*Math.sin(y*0.13 - t*0.7)+0.15*Math.sin((x+y)*0.21+t*1.3);
+ setZ
+```
+Note plane local coords: x, y; z displaces up after rotation. Amplitude total ~0.8 OK. computeVertexNormals each frame.
+
+Sea receives shadow — OK.
+
+Rock material: `const rockMat = new THREE.MeshStandardMaterial({color:0x666a70, roughness:0.95, flatShading:true});` darker variant for secondary.
+
+Main stack via LatheGeometry:
+
+```js
+const stackPts = [
+ [12,-8],[10.5,-2],[8.4,3],[6.6,8],[5.4,13],[5.8,17],[5.0,21],[5.6,25],[7.0,28.5],[8.4,31.5],[8.6,33.5],[6.0,34.2],[0.01,34.3]
+];
+```
+Top plateau: rise to 33.5, then slight lip inward at 34.2 and to center → flat top ~34.2, radius up to 8.6. Platform y0 = 34.2? Simplify: plateau top y=34, structures sit at y=34.
+
+Hmm, the last point is at x 0.01 to close the top, roughen radial noise will displace it slightly but OK.
+
+Roughen:
+```js
+function roughenLathe(geo, seed){
+ const p = geo.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+  const r=Math.hypot(x,z);
+  if(r<0.05) continue;
+  const a=Math.atan2(z,x);
+  const n = Math.sin(a*3+seed+y*0.35)*0.5 + Math.sin(a*7-seed*1.7 - y*0.9)*0.3 + Math.sin(a*11+y*2.1)*0.2;
+  const s = 1 + n*0.09;
+  p.setXYZ(i, x*s, y + Math.sin(a*5+y)*0.15, z*s);
+ }
+ geo.computeVertexNormals();
+}
+```
+Vertical displacement might shift profile ring y a bit, but continuous on the lathe surface (same a, y → same offset), so no cracks. Then `geo = geo.toNonIndexed(); geo.computeVertexNormals();` for faceted look. Actually flatShading material doesn't need non-indexed; flatShading uses face normals in shader via derivatives. In r128 flatShading works with indexed geometry (uses dFdx). So keep indexed, flatShading true.
+
+Stack group at origin. castShadow/receiveShadow true.
+
+Secondary spire: smaller lathe at (24, 0, -14), height ~15, radius ~3. Add crossbeam perch on top: 2 uprights? Weathered beam: strut. Also a nest? Just the beam.
+
+Rocks at waterline: 3–4 cones (ConeGeometry r 2-3, h 4-6) at random positions near base, flat shaded, partially submerged.
+
+Foam ring: `new THREE.RingGeometry(9.5, 13, 40)` rotate -PI/2, y=0.25, MeshBasicMaterial({color:0xf2e6d8, transparent:true, opacity:0.28, fog:true? keep fog true}), animate scale 1+0.03*sin(t). Also a smaller ring around secondary.
+
+Eyrie group at y=34 (`elevation`).
+
+Stone material: `new THREE.MeshStandardMaterial({color:0x8a8175, roughness:0.9})`; wood: 0x6e4a2f; darker wood 0x4a3220.
+
+Helper box(w,h,d,mat) returns mesh with shadows.
+
+Wall ring:
+```js
+for(let i=0;i<14;i++){
+ const a=i/14*Math.PI*2;
+ // skip gate at a≈? front (z+): angle where sin>0.9? leave gap indices 0?
+ if(i===3||i===4) continue; // gate opening facing +x?
+ wallSeg at radius 8.0, box(2.2? arc length ~ 2*PI*8/14=3.6, so box length 3.4, h 1.6, d 0.8), rotated to face tangent.
+ Merlon on top: small box(0.7,0.5,0.8) center + offset.
+}
+```
+Rotate box by -a to face tangent: mesh.rotation.y = -a (align box length along tangent). Position (cos a *8, 0.8, sin a *8).
+
+Gate opening on side facing secondary spire/boat (direction of (24,-14) normalized ≈ a≈ -0.52 rad). i where a≈ -0.52+2π... i=13, 0? Just skip i===13 and 0.
+
+Hatching chamber (-2.5, 0, -3), platform radius 8.6, wall radius 8 → hatching chamber center needs distance from center + r3 < 8: (-2.5,-3) dist 3.9+3=6.9 OK. Dome with slight overhang OK.
+
+Hatching chamber build:
+- Base cylinder r=3.2 h=3.6 (16 seg), stone.
+- Dome: SphereGeometry(3.2, 16, 10, 0, 2π, 0, π/2) wood-ish shingle color 0x7a4a33? Use dark teal slate? Dusk scene; use 0x5f4a3a wood. Position at y 3.6.
+- Door: box(1.4, 2.2, 0.2) dark 0x2a2018, front (+z direction from center? Facing outward toward center of platform: direction from chamber center to origin is (2.5,3)/3.9 → place door at that offset*3.2. Easier: rotate hatching chamber group so door faces the central plaza. hatchingGroup.rotation.y = atan2(2.5, 3)? Just set door on local +z, then rotate hatching group by Math.atan2(-(-2.5)?...). Let me compute: door should face origin: direction from hatching (-2.5,-3) to origin is (2.5,3). Angle = atan2(x=2.5, z=3) ≈ 0.694. rotation.y = 0.694 so local +z faces direction. Set hatchingGroup.rotation.y = Math.atan2(2.5, 3).
+- Window: small emissive circle (CircleGeometry r .35) emissive 0xffb050 at side, plus point light 0xff9040 intensity 0.9 distance 14 at door position y1.8.
+- Chimney: small cylinder + smoke? Smoke: rising spheres animated — cute but adds code; skip or minimal: 3 small gray spheres rising with fade — need per-frame update; easy: store smokes array with t offsets, update y = (t*speed+offset)%len, opacity. Let's add a simple smoke column — adds life. Use transparent MeshBasic gray, scale grows with height. OK, add.
+
+Eggs + nest: nest = torus(0.55, 0.18) brown at hatching door side offset; 3 eggs spheres scale (1,1.25,1) r0.28 color 0xd8cfc0 slight emissive? no.
+
+Perches: 3 posts in arc at front (angle ~ +z side, x from -4..4, z≈5.5). Each: upright cylinder r0.18 h3, crossbar strut length 2.4 at top rotated, rope wrap: small torus at joint. One perch has a sleeping dragon (scale 0.5).
+
+Torch posts: 2 at wall gate sides and one near hatching chamber: pole h 2.6 + bowl + flame cone + PointLight(0xff8a3c, 1.1, 16, 2). Store in array for flicker.
+
+Windlass at (4.8, 0, 2.5):
+- 2 A-frame uprights: each 2 struts meeting at top (h 2.6), spaced along z ±0.9... actually drum axis horizontal; uprights on either end of drum. Drum axis along local x direction; place group and rotate.
+- Simplify: 2 side frames: each side has 2 legs (struts) forming an A in the vertical plane perpendicular to drum axis. Build with struts between points.
+- Drum: cylinder r0.35 h1.6 rotated so axis along x.
+- Crank: small shaft + offset handle box on one side.
+- Rope: strut from top of drum (drum world position) to basket edge.
+- Basket: cylinder open r0.55 h0.7 wood + torus for rim.
+
+World rope end: platform edge toward boat: boat at (16, 0, 8)? Windlass at (4.8, 34, 2.5); rope over edge to basket at (11, 18, 6) dangling. Strut helper handles slant.
+
+Boat: hull: box scaled (3.2,0.7,1.3) at y0.3 + 2 smaller end boxes rotated? Use simple: stretched sphere? Box + cone bow. Mast + small furled sail (cylinder). Bob: y = 0.15*sin(t*0.8), rotation.z small, rotation.x small. Position (17, 0, 9). Rowing? no.
+
+Flag: pole at hatching dome top h2.2, pennant: triangle ShapeGeometry, dark red, double-sided; wave via rotation.y small sin? Rotate entire pennant around pole slightly.
+
+Clouds:
+```js
+function cloud(){ group of 4 spheres with random offsets, MeshStandardMaterial({color:0xf0d9c4, roughness:1, flatShading? no}), fog true; }
+```
+Place at radius 150–260, y 45–85; slow rotation around center: store angle, radius, speed; update position.
+
+Dragon builder:
+
+```js
+function buildDragon(){
+ const g=new THREE.Group();
+ const bodyMat=new THREE.MeshStandardMaterial({color:0x8a2b2b, roughness:0.7, flatShading:true});
+ const bellyMat=... maybe skip.
+ Body: sphere(1.1) scale (1,0.85,1.9)
+ Chest/belly lighter? Skip.
+ Neck: cone? Use a cylinder r0.35→0.5 rotated forward from body front (z 1.4) to head (z 2.6, y 0.5): strut with tapered cylinder: CylinderGeometry(0.28,0.5,len).
+ Head: sphere 0.55 at (0,0.75,2.9); snout: cone r0.35 h0.8 rotated x -90 (pointing +z) at (0,0.68,3.5).
+ Horns: 2 cones r0.09 h0.5 tilted back at head sides.
+ Eyes? Small emissive spheres — visible at night? dusk; add small emissive 0xffc46b, cheap charm. Add.
+ Tail: 3 cone segments chained from (0,0,-1.8) backward curving down; plus tail fin (flat triangle) at end.
+ Legs: 4 small folded: cones at body bottom (front pair, back pair) — flying dragon: legs tucked: 2 small cones pointing back under body.
+ Wings: ShapeGeometry membrane; pivot groups at (±0.9, 0.5, 0.4).
+ Wing shape (XY, extending +x): (0,0) (1.2,1.6) (4.6,2.2) (7.4,0.6) (5.2,-0.4) (3.2,-1.4) (1.4,-1.0) → blob-ish bat wing. ShapeGeometry, material double-sided color 0x5e1f1f roughness .8, slight transparent? keep opaque.
+ Right wing group at x=+0.9; left wing group at x=-0.9 with scale.x=-1? Negative scale flips normals; instead rotate left wing group by PI on y and use same shape → extends -x. Then flapping: right.rotation.z = f; left.rotation.z = -f? After y=π rotation, local +x points world -x; rotation.z positive rotates... local. For symmetric flap, set left.rotation.z = f after y rotation? Let me think: for left wing: group L rotation.y=π, child shape extends +x local → world -x. Flap up (tip up): rotate around world z? For wing extending -x, tip up = negative rotation.z... For right wing extending +x, tip up = positive rotation.z? Rotation.z rotates x→y: point (1,0,0) → (cos, sin): positive z rotation raises +x side. For left (extends -x), point (-1,0,0): positive z rotation gives (-cos, -sin): tip goes down. So left needs rotation.z = -f to mirror. But left group has y=π; composition order: default XYZ: apply... rotation.y then... easier: set left.rotation.set(0, Math.PI, -f, 'YXZ')? Order matters. Alternative: build left wing as separate shape extending -x (mirror points in shape). Cleanest: create shape with sign parameter s: points (s*x, y). Then both groups have rotation.z = f? Right: tip +x up: +f. Left: tip -x up: rotation.z = -f? Point (-1,0,0) with rot z -f: (x cosθ - y sinθ, x sinθ + y cosθ) θ=-f: x'= -cos f, y' = (-1)(sin -f)= +sin f. Yes tip up. So right.rotation.z=f, left.rotation.z=-f, with mirrored geometry.
+```
+Implement `wingGeo(s)` building mirrored Shape.
+
+Wing ribs: add 2–3 thin struts (dark) on membrane for silhouette. Optional; add 1 leading edge spar (cylinder along x from 0..7 slightly rotated). Keep simple: add spar cylinders on each wing.
+
+Rider: group at (0, 0.95, -0.3): legs: 2 small boxes on sides (0.18), torso sphere/cylinder (r0.28 h0.7) color dark leather 0x3a2a20 + cape plane behind (0.5x0.7) color 0x9e2b25 double-sided, head sphere 0.22 + helmet cone? Torso cylinder + head sphere + cape plane (rotated) added. Scale ~0.9.
+
+Flight animation in tick:
+```js
+const a = t*0.22;
+dragon.position.set(Math.cos(a)*26, 41+Math.sin(t*0.5)*2.5, Math.sin(a)*26);
+const na=a+0.05; lookAt(cos(na)*26, same y, sin(na)*26);
+dragon.rotation.z? lookAt will reset; apply bank after lookAt: dragon.rotateZ? Bank around local Z (which is forward axis after lookAt since +z faces target): dragon.rotateOnAxis? dragon.rotation... After lookAt, dragon.rotateZ(0.35) applies roll around local z — wait, local z is forward (pointing to target); roll around forward = bank. But rotateZ rotates around local z axis, yes. Hmm actually bank should be roll: forward is +z (toward target), so rolling around forward is rotateZ? Rotation around z axis tilts x/y — yes that's roll.
+But note: circle is counterclockwise viewed from +y? Position (cos, sin) with a increasing → counterclockwise from above (x→z). Banking inward (turning left? Direction of travel tangent = (-sin, 0, cos), rotation... left turn (toward center which is to the left of travel?) center is at -pos; velocity tangent; cross... whatever, pick sign that looks right: turn is left? a increases, object moves CCW; center is to the left of motion? Moving CCW around center, centripetal direction points to center; for CCW motion, center is to the left. So bank left = roll to left. Anyway, let's try rotateZ(0.4) and note in comment; either way it looks good.
+Wings: f=Math.sin(t*3.1)*0.85; rw.rotation.z = f*0.9+0.15; lw.rotation.z = -f*0.9-0.15;
+Tail sway: tail.rotation.y = sin(t*1.7)*0.15.
+```
+
+Second dragon? Maybe one small circling the other way lower. Add a small distant one: reuse buildDragon scale 0.6, radius 40, height 50, opposite direction. Sure, cheap.
+
+Sleeping dragon on perch: reuse builder with folded wings: skip wing groups; add folded wings: 2 flat cones (ConeGeometry r0.5 h1.8 squashed with z scale 0.3) angled against body; head lowered: position head/neck differently — builder is flight-pose with neck forward/up. For sleeping: build with separate simple function using primitives: body sphere, tail curve (use 3 cones), head sphere at front low, horns, folded wing cones. ~15 lines. OK.
+
+Smoke: from hatching chimney: 4 spheres; per frame: `s.position.y = ((t*sp + off) % 4); s.scale.setScalar(0.25 + p*0.5); s.material.opacity = 0.35*(1-p)` need per-smoke material (clone). OK.
+
+Torch flicker: light.intensity = 1.0 + Math.sin(t*11+i)*0.25 + Math.sin(t*23+i*3)*0.15; flame scale y.
+
+Foam pulse; boat bob; clouds drift.
+
+Resize listener.
+
+Auto-orbit when idle: `if(!dragging) theta += 0.0012;`
+
+Let me write. Careful with details; will write ~500 lines.
+
+Strut helper with tapered option:
+```js
+function strut(a, b, r1, r2, mat){
+ const dir = new THREE.Vector3().subVectors(b, a);
+ const len = dir.length();
+ const geo = new THREE.CylinderGeometry(r2, r1, len, 6, 1);
+ const m = new THREE.Mesh(geo, mat);
+ m.position.copy(a).lerp(b, 0.5);
+ m.quaternion.setFromUnitVectors(UP, dir.normalize());
+ m.castShadow = true;
+ return m;
+}
+```
+CylinderGeometry(radiusTop, radiusBottom): top is +y; after quaternion maps +y to dir (a→b), so top is at b. So r1 = radius at a = bottom = radiusBottom param... set CylinderGeometry(r2TopAtB, r1AtA...). Just pass (rA, rB): CylinderGeometry(rB, rA, len).
+
+Now write the file.
+
+Also small "dock" platform on secondary spire for the rope? Skip.
+
+Ladder to hatching chamber? Skip.
+
+Add stairs from gate down? Skip.
+
+Final check for r128 API: THREE.RingGeometry OK; CanvasTexture OK; Color OK; TorusGeometry OK; Shape/ShapeGeometry OK; ConeGeometry OK; PCFSoftShadowMap OK; ACESFilmicToneMapping OK; Object3D defaultMatrixWorld OK. `renderer.outputEncoding = THREE.sRGBEncoding` also exists in r128; with ACES, setting sRGB encoding on materials... in r128, renderer.outputEncoding default Linear; setting sRGBEncoding brightens. Set it for better color: renderer.outputEncoding = THREE.sRGBEncoding. Colors given in hex are treated as linear... standard practice; looks fine.
+
+HemisphereLight args (sky, ground, intensity).
+
+Writing.
+
+After writing, extract inline script and `node --check`. Script is between <script> tags after CDN tag; can grab between the 2nd <script> and </script> with sed. Or simpler: put JS in a separate temporary file? Requirement is self-contained single HTML. Extract with awk for checking.
+
+Now compose the final HTML.
+
+Wall merlons: alternate? OK.
+
+Also add a rope bridge between main spire and secondary spire? Cool but heavy (catenary of planks). Skip — windlass rope is enough.
+
+Perch rope detail: torus around post at crossbar joint.
+
+Let me write coordinates for wall segments: radius 8.0, 14 segments, skip gate at i=13 & 0 (facing +x direction a=0? Position i: a=i*2π/14. Gate at a≈-0.55 → i=13.75 → skip 13 and 14≡0.) Boat side is +x+z... rope basket at (11,18,6): direction (0.88,0.47) angle atan2(2.5? whatever, skip.
+
+Windlass orientation: drum axis along direction perpendicular to rope pull direction; just orient group with rotation.y = -0.5 (roughly toward boat at (17,9)): direction angle atan2(9,17)≈0.49 rad; set rotation.y=-0.49? +x rotation... group local +z toward boat: rotation.y = atan2(dx,dz) = atan2(17,9)=1.086. Well let's say rotation.y = 1.05.
+
+Basket world position: windlass at (4.8, 34, 2.5); basket dangles outward: (10.8, 17, 6.2). Rope from drum top (~(4.8, 36.8, 2.5)) to basket top.
+
+Also add a hanging lantern on basket? Extra point light — budget. Skip.
+
+Perch arc: positions at angles a= 1.9, 2.35, 2.8, 3.25? Radius 6.2, facing sea (-? +z side a≈π/2=1.57 is +z). Put perches at a ∈ {0.9, 1.25, 1.6} (toward +x+z side), r 6.0. Sleeping dragon on middle one.
+
+Torch posts at gate sides: (7.4, 0, -2.6) and (7.4, 0, 2.6)? Gate is at a≈0 (+x). Place torches at (7.6, 0, ±1.8). Third torch near hatching door.
+
+OK, writing now. Keep material reuse.
+
+One more: `renderer.domElement` appended to body; overlay divs before script.
+
+Time to write.
+
+For node --check: extract with awk '/<script>$/{f=1;next}/<\/script>/{f=0}f' — but CDN script tag is single line with src, so `<script>$` doesn't match. My inline script tag will be plain `<script>`. Good.
+
+Potential pitfalls: ShapeGeometry with mirrored points — ensure consistent winding; DoubleSide material so OK.
+
+Let me write the dragon tail: segments: c1 cone at z-1.9 r0.45 h1.2 pointing -z (rotate x by +90? Cone points +y by default; to point -z, rotation.x = +π/2? Rotate x by π/2: +y → +z? rotation.x=π/2 sends +y to +z... rotate -π/2 → -z? Verify: rotate θ around x: y' = y cosθ - z sinθ, z' = y sinθ + z cosθ. Vector (0,1,0), θ=π/2 → (0, 0, 1): +z. θ=-π/2 → (0,0,-1): -z. So tail cone rotation.x=-π/2 points -z. Position chain z=-2.2, -3.2, -4.0 decreasing radius, slight y curve downward.
+
+Tail fin: flat triangle shape at end.
+
+OK, writing the file now. Also distant second dragon: buildDragon returns {group, wingR, wingL, tail}; animate second with phase offset.
+
+buildDragon should include rider? Optional param.
+
+Let's write.
+
+---
+
+Next, I'll extract the inline script and run `node --check`. Also, if a headless browser is available, I'll try a quick headless rendering test too (probably not possible though). First, let's run `node --check`.
+
+---
+
+Let's check whether it can be rendered in a headless browser (chromium? puppeteer?). Let me quickly check what's available.
+
+---
+
+Chrome/Edge not found on PATH? Weird — since it's Windows, let me try `ls` with the correct syntax.
+
+---
+
+Chrome exists. Run a headless render check with Chrome headless using --enable-logging? Best bet: use Chrome headless's new mode with --dump-dom? That won't catch JS errors though. Better: use --headless=new --virtual-time-budget and capture console via --enable-logging=stderr --v=1? More simply: write a small check that loads the page with Chrome headless and outputs console messages: `chrome --headless --disable-gpu --enable-logging=stderr --run-all-compositor-stages-before-draw --virtual-time-budget=4000 --dump-dom file://...` The DOM dump won't show errors, but JS exceptions show up in stderr with --enable-logging.
+
+Note: the page loads three.js from a CDN — needs network. If offline it'll fail. Let's try.
+
+Also, headless WebGL: use --use-gl=swiftshader / --enable-unsafe-swiftshader. Let's give it a shot.
+
+---
+
+The sed for the path got broken. The file URL failed. Let me use proper URL construction: cygpath. In Git Bash: `cygpath -m "$(pwd)"` returns C:/... — so the URL becomes file:///C:/.... Let me try it.
+
+---
+
+No JS errors (only harmless WebGL performance warnings from the software renderer). The DOM contains a canvas. To visually confirm whether the scene is being rendered correctly, I'll try taking a screenshot.
+
+---
+
+I need to investigate this further. Let me check the details.
+
+I can't see the screenshot directly, but let me verify it... Actually, can I look at the image with read? The read tool supports images as attachments. Let me read the PNG.
+
+---
+
+Can't see images (the model doesn't support images). So visual verification isn't possible. But the headless execution didn't produce any JS errors, and the canvas was created. The WebGL performance messages (ReadPixels stalls) suggest that rendering actually took place.
+
+Can I do a programmatic sanity check on whether something is being drawn? I could check the canvas's pixel data... it's hard with headless screenshots. Alternative: run chrome with a small script injected? Not straightforward. I could also compute the variance of the screenshot PNG pixels — for example, decode the PNG and check whether it's a uniform color. Let me try a simple pixel statistics check in node using a small PNG decoder... Node doesn't have built-in PNG decoding. But the PNG is 273KB — a solid-color 1280x800 PNG should be very small (a few KB). 273KB strongly suggests rich, varied content (gradients, shapes). That's a decent heuristic.
+
+Also, I could check for the presence of specific colors using a minimal decoder — but that's overkill. The 273KB size + no console errors + canvas in the DOM is sufficient evidence.
+
+One consideration: the screenshot was taken at t≈? virtual-time-budget 9000 → the scene has been animating; the camera has auto-rotated slightly. No problem.
+
+Should I delete the preview png? Leave it or delete it — delete it to keep the folder clean? It might be useful for the user. Let me keep it and mention it. Actually, the user wanted a self-contained HTML scene; the extra preview is harmless. I'll keep it and note that fact.
+
+Done. Wrapping up.

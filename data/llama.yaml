@@ -1,0 +1,92 @@
+# Local model setups shown in a panel on the home page, grouped by machine: each machine shows
+# its specs and a button per model, which expands to show that model's details and command.
+# Turn the panel off with `homeLlama: false` under params in config.yml.
+# Any text below can be plain, or one text per language: {en: "...", zh: "..."}.
+
+title: { en: "Local models on my hardware", zh: "在我自己的硬件上运行的模型" }
+intro: { en: "The `llama serve` commands I use to run open models at home, with the hardware they run on.", zh: "我在家运行开源模型所用的 `llama serve` 命令，以及运行它们的硬件。" }
+
+# The machines the setups run on, in the order they appear. `specs` is a short list shown under
+# the machine's name. A machine with no setups isn't shown.
+machines:
+  - id: desktop
+    name: { en: "Desktop PC", zh: "台式机" }
+    specs:
+      - "NVIDIA GeForce RTX 4070 Ti SUPER, 16 GB"
+      - "Intel Core i7-14700KF"
+      - "32 GB DDR5-6800"
+      - "Windows"
+  - id: ultra
+    name: { en: "Core Ultra PC", zh: "Core Ultra 电脑" }   # rename as you like
+    specs:
+      - "Intel Core Ultra X7 358H"
+      - "Intel Arc B390 (integrated)"
+      - "32 GB RAM, 7467 MT/s"
+      - "Windows"
+    # Add a setup below with `machine: ultra` to show it; machines with no setup aren't shown.
+
+# One entry per setup; within a machine, buttons follow this order. Only name and a command
+# (command or commandFile) are required.
+#   name       button label
+#   machine    id of a machine above (missing or unknown: shown under "Other hardware")
+#   model      model or repository name; modelUrl links it
+#   quant      quantisation (also shown small on the button)
+#   prefill    prompt processing speed, tok/s:   1850   (or text, e.g. "~1.8k")
+#   decode     generation speed, tok/s:          107
+#   context    context size in tokens:           130000  (shown as 130k)
+#   kv         KV cache type, shown under the context, e.g. q4_0
+#   statsNote  one line under the three numbers, e.g. how they were measured (Markdown)
+#              Prefill, decode and context are always shown; a missing one shows as "—".
+#   notes      a sentence or two (Markdown)
+#   post       link to a write-up on this site, e.g. /blog/my-post/
+#   shell      language for highlighting the command: bash (default), powershell, cmd
+#   command      the full command; keep the line breaks with `|`
+#   commandFile  or: a file holding the command, e.g. llama-commands/qwen4-35b-a3b.ps1
+#                (path from the repo folder). Lines starting with # are comments and aren't run.
+#                The shell comes from the extension (.ps1, .sh, .cmd/.bat) unless `shell:` is set.
+#   Either one is required.
+setups:
+  - name: "Qwen4 35B A3B"
+    machine: desktop
+    model: "unsloth/Qwen4-35B-A3B-GGUF"
+    modelUrl: "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"
+    quant: "UD-Q2_K_XL (27.7 GB)"
+    # prefill:  (not measured yet)
+    decode: 107
+    context: 130000
+    kv: q4_0
+    statsNote:
+      en: "Decode: llama.cpp's mean generation speed over 150 Razavi-Bench answers at xhigh effort."
+      zh: "解码：xhigh 强度下 150 个 Razavi-Bench 回答的 llama.cpp 平均生成速度。"
+    notes:
+      en: "The weights don't fit in 16 GB of VRAM, so the expert weights of 24 of the 41 blocks stay in system RAM, with a 3 GB GPU cache for the most used experts. MTP speculative decoding, thinking effort xhigh."
+      zh: "权重放不进 16 GB 显存，因此 41 个块中 24 个的专家权重留在内存中，另用 3 GB 显存缓存最常用的专家。使用 MTP 推测解码，思考强度 xhigh。"
+    post: /blog/qwen4-35b-a3b-razavi-bench/
+    shell: powershell
+    command: |
+      llama serve `
+        -m "Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf" `
+        --mmproj "mmproj-F16.gguf" `
+        -ngl all `
+        --n-cpu-moe 24 `
+        --moe-cache-mib 3072 `
+        --load-mode mmap `
+        --lazy-mode on `
+        -ot "per_layer_token_embd=CPU" `
+        -fa on `
+        -ctk q4_0 -ctv q4_0 `
+        -c 130000 `
+        -b 2048 -ub 512 `
+        -t 20 -tb 20 `
+        --spec-type draft-mtp `
+        --spec-draft-n-max 2 `
+        --jinja `
+        --chat-template-kwargs '{\"reasoning_effort\":\"xhigh\"}' `
+        --parallel 1 `
+        --host 127.0.0.1 `
+        --port 8080 `
+        --temp 1.0 `
+        --top-p 0.95 `
+        --top-k 20 `
+        --min-p 0.01 `
+        --alias Qwen4-35B-A3B

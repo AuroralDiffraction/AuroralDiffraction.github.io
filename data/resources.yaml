@@ -1,0 +1,71 @@
+# Links shown on the Resources page (/resources/), grouped by category.
+#
+# categories: the groups, in the order they appear. `id` is what links refer to (and the
+#   #anchor in the address: /resources/#analog). `name` and `description` can be plain text,
+#   or one text per language: {en: "Analog design", zh: "模拟设计"}.
+#
+# links: one entry per site.
+#   title        required
+#   url          required
+#   category     one id, or a list of ids to show the link in several groups: [eda, analog]
+#                (an unknown or missing category puts it under "Other")
+#   description  optional, one or two sentences; plain text or per language like above
+#   tags         optional, small labels such as [free, textbook, tool]
+#
+# Links appear in each group in the order written here.
+
+categories:
+  - id: analog
+    name: { en: "Analog and IC design", zh: "模拟与集成电路设计" }
+    description: { en: "Reading and references for analog and mixed-signal circuits.", zh: "模拟与混合信号电路的阅读资料和参考。" }
+  - id: eda
+    name: { en: "Open-source EDA", zh: "开源 EDA" }
+    description: { en: "Free tools and process design kits for designing chips.", zh: "免费的芯片设计工具和工艺设计套件。" }
+  - id: llm
+    name: { en: "Local LLMs", zh: "本地大模型" }
+    description: { en: "Running language models on your own hardware.", zh: "在自己的硬件上运行语言模型。" }
+  - id: web
+    name: { en: "Web and tooling", zh: "网站与工具" }
+
+links:
+  - title: Razavi-Bench
+    url: https://razavi-bench.tokenzhang.com/
+    category: [analog, llm]
+    description: { en: "Leaderboard of AI models on 50 analog design questions from Behzad Razavi's articles.", zh: "AI 模型在 Behzad Razavi 文章中 50 道模拟设计题上的排行榜。" }
+    tags: [benchmark]
+
+  - title: IIC-OSIC-TOOLS
+    url: https://github.com/iic-jku/IIC-OSIC-TOOLS
+    category: eda
+    description: { en: "One Docker image with the open-source analog and digital chip design tools.", zh: "集成开源模拟和数字芯片设计工具的 Docker 镜像。" }
+    tags: [docker, tool]
+
+  - title: SkyWater SKY130 PDK
+    url: https://skywater-pdk.readthedocs.io/
+    category: eda
+    description: "Documentation of the open 130 nm process design kit."
+    tags: [pdk, docs]
+
+  - title: ngspice
+    url: https://ngspice.sourceforge.io/
+    category: [eda, analog]
+    description: "Open-source mixed-signal circuit simulator."
+    tags: [simulator]
+
+  - title: llama.cpp
+    url: https://github.com/ggml-org/llama.cpp
+    category: llm
+    description: { en: "LLM inference in C/C++, with llama serve for an OpenAI-compatible server.", zh: "C/C++ 实现的大模型推理，llama serve 提供兼容 OpenAI 的服务。" }
+    tags: [tool]
+
+  - title: Unsloth on Hugging Face
+    url: https://huggingface.co/unsloth
+    category: llm
+    description: "GGUF quants of open models, including the dynamic UD quants."
+    tags: [models]
+
+  - title: Hugo documentation
+    url: https://gohugo.io/documentation/
+    category: web
+    description: "Reference for the static site generator this site is built with."
+    tags: [docs]

@@ -1,0 +1,156 @@
+{{- /* Results of tools/model-tests/run_tests.py, read from model-tests/results.json in the post's folder.
+
+  {{< model-tests summary="true" >}}         a table of every model and prompt: speeds, tokens, time
+  {{< model-tests prompt="pelican-svg" >}}   one prompt: its text, then one card per model with the
+                                             speeds, what it made (SVG as a picture, HTML in a frame,
+                                             otherwise the answer), its thinking and its settings
+  Options
+    runs="Qwen4 35B A3B, Gemma 4 12B"   only these setups (names as in data/llama.yaml)
+    height="700"                        frame height for HTML results (default 600)
+    src="other/results.json"            a different results file in the post's folder
+
+  Model output is untrusted: HTML runs in a sandboxed frame, SVG is shown as an image and text is
+  escaped. */ -}}
+{{- $p := .Page }}
+{{- $src := .Get "src" | default "model-tests/results.json" }}
+{{- $r := $p.Resources.Get $src }}
+{{- if not $r }}
+  {{- warnf "model-tests: %s not found next to %s (%s)" $src $p.File.Path .Position }}
+  <p class="empty">{{ i18n "mtNoResults" }}</p>
+{{- else }}
+{{- $data := $r | transform.Unmarshal }}
+{{- $runs := $data.runs | default slice }}
+{{- with .Get "runs" }}
+  {{- $want := slice }}{{ range split . "," }}{{ $want = $want | append (trim . " ") }}{{ end }}
+  {{- $keep := slice }}{{ range $runs }}{{ if in $want .setup }}{{ $keep = $keep | append . }}{{ end }}{{ end }}
+  {{- $runs = $keep }}
+{{- end }}
+{{- $prompts := $data.prompts | default slice }}
+{{- $frameH := .Get "height" | default "600" }}
+
+{{- if eq (string (.Get "summary")) "true" }}
+{{- /* ---------- summary table ---------- */}}
+<div class="table-wrap mt-summary-wrap">
+<table class="mt-summary">
+  <thead><tr>
+    <th>{{ i18n "mtModel" }}</th><th>{{ i18n "mtPrompt" }}</th>
+    <th class="num">{{ i18n "llamaPrefill" }}</th><th class="num">{{ i18n "llamaDecode" }}</th>
+    <th class="num">{{ i18n "mtOutputTokens" }}</th><th class="num">{{ i18n "mtTime" }}</th><th>{{ i18n "mtResult" }}</th>
+  </tr></thead>
+  <tbody>
+  {{- range $runs }}{{ $run := . }}
+    {{- range $i, $res := .results }}
+    {{- $pr := index (where $prompts "id" $res.prompt) 0 }}
+    <tr>
+      {{- if eq $i 0 }}<th scope="rowgroup" rowspan="{{ len $run.results }}"><span class="mt-sum-model">{{ $run.setup }}</span>{{ with $run.machine.name }}<span class="mt-sum-machine">{{ . }}</span>{{ end }}</th>{{ end }}
+      <td><a href="#mt-{{ $res.prompt }}">{{ with $pr }}{{ .title | default .id }}{{ else }}{{ $res.prompt }}{{ end }}</a></td>
+      <td class="num">{{ with $res.prefill }}{{ with .tps }}{{ lang.FormatNumber 0 . }}{{ else }}—{{ end }}{{ else }}—{{ end }}</td>
+      <td class="num mt-sum-decode">{{ with $res.decode }}{{ with .tps }}{{ lang.FormatNumber (cond (ge . 100.0) 0 1) . }}{{ else }}—{{ end }}{{ else }}—{{ end }}</td>
+      <td class="num">{{ with $res.decode }}{{ with .tokens }}{{ lang.FormatNumber 0 . }}{{ else }}—{{ end }}{{ else }}—{{ end }}</td>
+      <td class="num">{{ partial "model-tests/duration.html" $res.wall_s }}</td>
+      <td>{{ partial "model-tests/status.html" $res.status }}</td>
+    </tr>
+    {{- end }}
+  {{- end }}
+  </tbody>
+</table>
+</div>
+<p class="mt-summary-note">{{ i18n "mtSummaryNote" }}</p>
+
+{{- else }}
+{{- /* ---------- one prompt ---------- */}}
+{{- $pid := .Get "prompt" }}
+{{- $prompt := index (where $prompts "id" $pid) 0 }}
+{{- if not $prompt }}{{ warnf "model-tests: no prompt %q in %s (%s)" $pid $src .Position }}{{ end }}
+{{- with $prompt }}
+<div class="mt-prompt" id="mt-{{ .id }}">
+  <p class="mt-prompt-label">{{ i18n "mtPrompt" }}</p>
+  <div class="mt-prompt-text">{{ trim .prompt "\n " }}</div>
+</div>
+{{- end }}
+{{- $kind := cond (ne $prompt nil) ($prompt.kind | default "text") "text" }}
+<div class="mt-grid mt-grid--{{ $kind }}">
+{{- range $runs }}{{ $run := . }}
+  {{- range where .results "prompt" $pid }}{{ $res := . }}
+  <article class="mt-card mt-status-{{ $res.status }}">
+    <header class="mt-card-head">
+      <div>
+        <p class="mt-model">{{ $run.setup }}</p>
+        <p class="mt-meta">{{ with $run.machine.name }}{{ . }} · {{ end }}{{ with $run.model.quant }}{{ . }} · {{ end }}{{ (time.AsTime $run.date) | time.Format (site.Params.dateFormatMedium | default "2 Jan 2006") }}</p>
+      </div>
+      {{- if ne $res.status "ok" }}{{ partial "model-tests/status.html" $res.status }}{{ end }}
+    </header>
+
+    <dl class="llama-stats mt-stats">
+      {{ partial "llama/stat.html" (dict "label" (i18n "llamaPrefill") "value" (cond (ne $res.prefill nil) $res.prefill.tps nil) "unit" "tok/s" "hint" (cond (ne $res.prefill nil) (partial "model-tests/count.html" (dict "key" "mtTokens" "n" $res.prefill.tokens)) "")) }}
+      {{ partial "llama/stat.html" (dict "label" (i18n "llamaDecode") "value" (cond (ne $res.decode nil) $res.decode.tps nil) "unit" "tok/s" "hint" (cond (ne $res.decode nil) (partial "model-tests/count.html" (dict "key" "mtTokens" "n" $res.decode.tokens)) "")) }}
+      {{ partial "llama/stat.html" (dict "label" (i18n "mtTime") "value" (partial "model-tests/duration.html" $res.wall_s) "hint" (cond (gt (int ($res.requests | default 0)) 0) (partial "model-tests/count.html" (dict "key" "mtRequests" "n" $res.requests)) "")) }}
+    </dl>
+
+    {{- /* What the model made */}}
+    {{- $art := $res.artifact }}
+    {{- $artRes := cond (ne $art nil) ($p.Resources.Get (cond (ne $art nil) $art.file "")) nil }}
+    {{- $outRes := $p.Resources.Get ($res.output | default "") }}
+    {{- if and $artRes (eq $art.type "svg") }}
+    <figure class="mt-svg"><img src="{{ $artRes.RelPermalink }}" alt="{{ i18n "mtSvgAlt" (dict "Model" $run.setup) }}" loading="lazy"></figure>
+    {{- else if and $artRes (eq $art.type "html") }}
+    <div class="mt-html">{{ partial "html-frame.html" (dict "src" $artRes.RelPermalink "title" (printf "%s: %s" $run.setup ($prompt.title | default $pid)) "height" $frameH "class" "mt-frame" "loading" "lazy" "sandbox" "allow-scripts allow-pointer-lock") }}</div>
+    {{- end }}
+    {{- if $artRes }}
+    <p class="mt-artifact-links"><a href="{{ $artRes.RelPermalink }}" target="_blank" rel="noopener">{{ i18n "openFullPage" }} {{ partial "icon.html" "link" }}</a>{{ with $art.source }}<span class="mt-muted">{{ i18n "mtFrom" (dict "Source" .) }}</span>{{ end }}</p>
+    {{- end }}
+
+    {{- with $res.error }}<p class="mt-error">{{ . }}</p>{{ end }}
+
+    {{- /* The answer: open when nothing else was shown */}}
+    {{- with $outRes }}
+    {{- $t := .Content }}
+    {{- if $t }}
+    <details class="mt-more"{{ if not $artRes }} open{{ end }}>
+      <summary>{{ i18n "mtAnswer" }} <span class="mt-muted">{{ i18n "mtChars" (dict "Count" (lang.FormatNumber 0 (len $t))) }}</span></summary>
+      {{- if gt (len $t) 40000 }}
+      <p><a href="{{ .RelPermalink }}" target="_blank" rel="noopener">{{ i18n "mtOpenText" }}</a></p>
+      {{- else }}
+      <pre class="mt-pre">{{ $t }}</pre>
+      {{- end }}
+    </details>
+    {{- end }}
+    {{- end }}
+
+    {{- with $res.thinking }}{{ with $p.Resources.Get . }}
+    <p class="mt-thinking">{{ i18n "mtThinking" }}: <a href="{{ .RelPermalink }}" target="_blank" rel="noopener">{{ i18n "mtChars" (dict "Count" (lang.FormatNumber 0 ($res.thinking_chars | default 0))) }}</a></p>
+    {{- end }}{{ end }}
+
+    <details class="mt-more mt-settings">
+      <summary>{{ i18n "mtSettings" }}</summary>
+      <dl class="mt-kv">
+        {{- with $run.machine }}{{ if .name }}<dt>{{ i18n "llamaMachine" }}</dt><dd>{{ .name }}{{ with .specs }}<span class="mt-muted"> · {{ delimit . ", " }}</span>{{ end }}</dd>{{ end }}{{ end }}
+        {{- with $run.model }}
+        {{- with .repo }}<dt>{{ i18n "llamaModel" }}</dt><dd>{{ . }}</dd>{{ end }}
+        {{- with .path }}<dt>{{ i18n "mtModelFile" }}</dt><dd><code>{{ path.Base (replace . "\\" "/") }}</code></dd>{{ end }}
+        {{- with .n_ctx }}<dt>{{ i18n "llamaContext" }}</dt><dd>{{ lang.FormatNumber 0 . }} {{ i18n "llamaTokens" }}</dd>{{ end }}
+        {{- end }}
+        {{- with $run.settings.sampling }}<dt>{{ i18n "mtSampling" }}</dt><dd>{{ range $k, $v := . }}<span class="mt-pair">{{ replace $k "_" " " }} <b>{{ partial "model-tests/value.html" $v }}</b></span>{{ end }}</dd>{{ end }}
+        {{- with $run.settings.server_flags }}<dt>{{ i18n "mtServer" }}</dt><dd>{{ range $k, $v := . }}<span class="mt-pair">{{ replace $k "_" " " }} <b>{{ $v }}</b></span>{{ end }}</dd>{{ end }}
+        {{- with $res.draft_acceptance }}<dt>{{ i18n "mtDraft" }}</dt><dd>{{ lang.FormatPercent 0 (mul . 100) }}</dd>{{ end }}
+        {{- with $run.harness }}<dt>{{ i18n "mtHarness" }}</dt><dd>pi{{ with .version }} {{ . }}{{ end }}<span class="mt-muted"> · {{ i18n "mtTools" }}: {{ .tools }}</span>{{ with $res.tools_used }}<span class="mt-muted"> · {{ i18n "mtUsed" }}: {{ delimit (uniq .) ", " }}</span>{{ end }}</dd>{{ end }}
+        {{- with $run.server.build }}<dt>llama.cpp</dt><dd>{{ . }}</dd>{{ end }}
+      </dl>
+      {{- with $res.per_request }}{{ if gt (len .) 1 }}
+      <div class="table-wrap"><table class="mt-requests">
+        <thead><tr><th>#</th><th class="num">{{ i18n "llamaPrefill" }}</th><th class="num">tok/s</th><th class="num">{{ i18n "llamaDecode" }}</th><th class="num">tok/s</th></tr></thead>
+        <tbody>{{ range $i, $q := . }}<tr><td>{{ add $i 1 }}</td>
+          <td class="num">{{ lang.FormatNumber 0 ($q.prompt_tokens | default 0) }}</td>
+          <td class="num">{{ if $q.prompt_ms }}{{ lang.FormatNumber 0 (div (float $q.prompt_tokens) (div $q.prompt_ms 1000.0)) }}{{ else }}—{{ end }}</td>
+          <td class="num">{{ lang.FormatNumber 0 ($q.gen_tokens | default 0) }}</td>
+          <td class="num">{{ if $q.gen_ms }}{{ lang.FormatNumber 1 (div (float $q.gen_tokens) (div $q.gen_ms 1000.0)) }}{{ else }}—{{ end }}</td></tr>{{ end }}</tbody>
+      </table></div>
+      {{- end }}{{ end }}
+      <div class="mt-command">{{ transform.Highlight $run.command ($run.shell | default "bash") "" }}</div>
+    </details>
+  </article>
+  {{- end }}
+{{- end }}
+</div>
+{{- end }}
+{{- end }}

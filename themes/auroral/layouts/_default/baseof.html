@@ -3,9 +3,11 @@
 <head>
   {{- partial "head.html" . }}
 </head>
-<body data-i18n-copy="{{ i18n "copyCode" }}" data-i18n-copied="{{ i18n "copied" }}" class="kind-{{ .Kind }} section-{{ .Section | default "root" }}{{ if .IsHome }} is-home{{ end }}">
+{{- $full := partial "interactive/is-full.html" . }}
+<body data-i18n-copy="{{ i18n "copyCode" }}" data-i18n-copied="{{ i18n "copied" }}" class="kind-{{ .Kind }} section-{{ .Section | default "root" }}{{ if .IsHome }} is-home{{ end }}{{ if $full }} is-fullpage{{ end }}">
   <a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>
-  {{- if ne site.Params.background false }}
+  {{- /* Full-page interactive posts cover the sky anyway, so it isn't drawn there. */}}
+  {{- if and (ne site.Params.background false) (not $full) }}
   <canvas id="sky" class="sky" aria-hidden="true"></canvas>
   <div class="sky-veil" aria-hidden="true"></div>
   {{- end }}

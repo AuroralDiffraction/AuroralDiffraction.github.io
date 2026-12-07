@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "prompts": [
+    {
+      "id": "pelican-svg",
+      "title": "SVG: a pelican riding a bike",
+      "kind": "svg",
+      "prompt": "Generate an SVG of a pelikan riding a bike."
+    },
+    {
+      "id": "dragonrider-aerie",
+      "title": "Three.js: a voxel dragonrider aerie",
+      "kind": "html",
+      "prompt": "Build a self-contained HTML scene with Three.js from cdnjs featuring a dragonrider aerie on a sea stack, with perches, a hatchery, and a windlass. \nThe aerie occupies a flat-topped sea stack, reached by a rope windlass from the shore. Four projecting stone perches ring the central hatchery, a vaulted cave with sand nests and a smoke hole. A timber landing deck holds a hoist crane and harness racks, while switchback stairs connect the perches to a water-level boathouse.\nRender it as a deliberate 3D voxel model built from visible cubic blocks, with clear depth, readable silhouettes, and solid spatial relationships.\n"
+    }
+  ],
+  "runs": [
+    {
+      "id": "qwen4-35b-a3b-20261206-1448",
+      "setup": "Qwen4 35B A3B",
+      "date": "2026-12-06T14:49:22+01:00",
+      "machine": {
+        "id": "desktop",
+        "name": "Desktop PC",
+        "specs": [
+          "NVIDIA GeForce RTX 4070 Ti SUPER, 16 GB",
+          "Intel Core i7-14700KF",
+          "32 GB DDR5-6800",
+          "Windows"
+        ]
+      },
+      "model": {
+        "id": "Qwen4-35B-A3B",
+        "path": "C:\\Users\\Tanatonium\\.cache\\huggingface\\hub\\models--unsloth--Qwen4-35B-A3B-GGUF\\snapshots\\85a51187d937d87d799be9a10fa30732ee31432c\\UD-Q2_K_XL\\Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+        "quant": "UD-Q2_K_XL (27.7 GB)",
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "n_ctx": 130048
+      },
+      "command": "llama serve `\n  -m \"C:\\Users\\Tanatonium\\.cache\\huggingface\\hub\\models--unsloth--Qwen4-35B-A3B-GGUF\\snapshots\\85a51187d937d87d799be9a10fa30732ee31432c\\UD-Q2_K_XL\\Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf\" `\n  --mmproj \"C:\\Users\\Tanatonium\\.cache\\huggingface\\hub\\models--unsloth--Qwen4-35B-A3B-GGUF\\snapshots\\85a51187d937d87d799be9a10fa30732ee31432c\\UD-Q2_K_XL\\mmproj-F16.gguf\" `\n  -ngl all `\n  --n-cpu-moe 24 `\n  --moe-cache-mib 3328 `\n  --moe-cache-cpu-share 0 `\n  --fit off `\n  --load-mode mmap `\n  --lazy-mode on `\n  -ot \"per_layer_token_embd=CPU\" `\n  -fa on `\n  -ctk q4_0 -ctv q4_0 `\n  -c 130000 `\n  -b 2048 -ub 512 `\n  -t 8 -tb 16 `\n  --spec-type draft-mtp `\n  --spec-draft-n-max 2 `\n  --jinja `\n  --chat-template-kwargs '{\\\"reasoning_effort\\\":\\\"xhigh\\\"}' `\n  --parallel 1 `\n  --host 127.0.0.1 `\n  --port 8080 `\n  --temp 1.0 `\n  --top-p 0.95 `\n  --top-k 20 `\n  --min-p 0.01 `\n  --alias Qwen4-35B-A3B",
+      "shell": "powershell",
+      "command_file": null,
+      "settings": {
+        "server_flags": {
+          "context": "130000",
+          "gpu_layers": "all",
+          "cpu_moe_layers": "24",
+          "flash_attention": "on",
+          "kv_cache_k": "q4_0",
+          "kv_cache_v": "q4_0",
+          "batch": "2048",
+          "ubatch": "512",
+          "threads": "8",
+          "threads_batch": "16",
+          "speculative": "draft-mtp",
+          "draft_max": "2",
+          "chat_template_kwargs": "{\"reasoning_effort\":\"xhigh\"}",
+          "parallel": "1"
+        },
+        "sampling": {
+          "temperature": 1.0,
+          "top_k": 20,
+          "top_p": 0.949999988079071,
+          "min_p": 0.009999999776482582,
+          "repeat_penalty": 1.0,
+          "presence_penalty": 0.0,
+          "frequency_penalty": 0.0,
+          "n_predict": -1
+        }
+      },
+      "server": {
+        "build": "b12970-2d4f84836",
+        "attached": false
+      },
+      "harness": {
+        "name": "pi",
+        "version": "1.4.0",
+        "tools": "all",
+        "args": [
+          "--no-session",
+          "--mode",
+          "json",
+          "--provider",
+          "local-test",
+          "--model",
+          "Qwen4-35B-A3B",
+          "--offline",
+          "--no-context-files",
+          "--no-skills",
+          "--no-extensions",
+          "--no-prompt-templates",
+          "--thinking",
+          "xhigh"
+        ]
+      },
+      "results": [
+        {
+          "prompt": "pelican-svg",
+          "status": "ok",
+          "error": null,
+          "started": "2026-12-06T14:49:22+01:00",
+          "wall_s": 100.68,
+          "turns": 3,
+          "tools_used": [
+            "write",
+            "bash"
+          ],
+          "usage": {
+            "input": 1607,
+            "output": 8769
+          },
+          "requests": 3,
+          "timing_source": "log",
+          "prefill": {
+            "tokens": 1607,
+            "seconds": 17.131,
+            "tps": 93.8
+          },
+          "decode": {
+            "tokens": 8769,
+            "seconds": 83.055,
+            "tps": 105.6
+          },
+          "draft_acceptance": null,
+          "per_request": [
+            {
+              "prompt_ms": 16840.8,
+              "prompt_tokens": 1573,
+              "gen_ms": 80516.89,
+              "gen_tokens": 8544
+            },
+            {
+              "prompt_ms": 164.3,
+              "prompt_tokens": 20,
+              "gen_ms": 562.35,
+              "gen_tokens": 55
+            },
+            {
+              "prompt_ms": 125.97,
+              "prompt_tokens": 14,
+              "gen_ms": 1975.85,
+              "gen_tokens": 170
+            }
+          ],
+          "output": "model-tests/qwen4-35b-a3b-20261206-1448/pelican-svg/output.txt",
+          "output_chars": 649,
+          "thinking": "model-tests/qwen4-35b-a3b-20261206-1448/pelican-svg/thinking.txt",
+          "thinking_chars": 13176,
+          "artifact": {
+            "file": "model-tests/qwen4-35b-a3b-20261206-1448/pelican-svg/pelican-svg.svg",
+            "type": "svg",
+            "source": "file pelican-bike.svg"
+          }
+        },
+        {
+          "prompt": "dragonrider-aerie",
+          "status": "ok",
+          "error": null,
+          "started": "2026-12-06T14:51:04+01:00",
+          "wall_s": 333.04,
+          "turns": 10,
+          "tools_used": [
+            "write",
+            "bash",
+            "bash",
+            "bash",
+            "bash",
+            "bash",
+            "bash",
+            "bash",
+            "read"
+          ],
+          "usage": {
+            "input": 25486,
+            "output": 26101
+          },
+          "requests": 10,
+          "timing_source": "log",
+          "prefill": {
+            "tokens": 25486,
+            "seconds": 35.843,
+            "tps": 711.0
+          },
+          "decode": {
+            "tokens": 26101,
+            "seconds": 259.526,
+            "tps": 100.6
+          },
+          "draft_acceptance": null,
+          "per_request": [
+            {
+              "prompt_ms": 1368.73,
+              "prompt_tokens": 545,
+              "gen_ms": 227832.6,
+              "gen_tokens": 23758
+            },
+            {
+              "prompt_ms": 31292.11,
+              "prompt_tokens": 23781,
+              "gen_ms": 2107.43,
+              "gen_tokens": 151
+            },
+            {
+              "prompt_ms": 204.02,
+              "prompt_tokens": 25,
+              "gen_ms": 3045.55,
+              "gen_tokens": 150
+            },
+            {
+              "prompt_ms": 152.7,
+              "prompt_tokens": 22,
+              "gen_ms": 2680.03,
+              "gen_tokens": 146
+            },
+            {
+              "prompt_ms": 227.26,
+              "prompt_tokens": 43,
+              "gen_ms": 6195.09,
+              "gen_tokens": 418
+            },
+            {
+              "prompt_ms": 690.0,
+              "prompt_tokens": 324,
+              "gen_ms": 3394.43,
+              "gen_tokens": 259
+            },
+            {
+              "prompt_ms": 1220.89,
+              "prompt_tokens": 627,
+              "gen_ms": 2842.7,
+              "gen_tokens": 209
+            },
+            {
+              "prompt_ms": 313.77,
+              "prompt_tokens": 57,
+              "gen_ms": 922.83,
+              "gen_tokens": 83
+            },
+            {
+              "prompt_ms": 113.19,
+              "prompt_tokens": 14,
+              "gen_ms": 1484.01,
+              "gen_tokens": 124
+            },
+            {
+              "prompt_ms": 260.68,
+              "prompt_tokens": 48,
+              "gen_ms": 9021.14,
+              "gen_tokens": 803
+            }
+          ],
+          "output": "model-tests/qwen4-35b-a3b-20261206-1448/dragonrider-aerie/output.txt",
+          "output_chars": 1853,
+          "thinking": "model-tests/qwen4-35b-a3b-20261206-1448/dragonrider-aerie/thinking.txt",
+          "thinking_chars": 43403,
+          "artifact": {
+            "file": "model-tests/qwen4-35b-a3b-20261206-1448/dragonrider-aerie/dragonrider-aerie.html",
+            "type": "html",
+            "source": "file dragonrider-aerie.html"
+          }
+        }
+      ]
+    }
+  ]
+}

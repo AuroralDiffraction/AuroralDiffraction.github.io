@@ -38,6 +38,8 @@
   {{- end }}
 </section>
 
+{{- if ne site.Params.homeLlama false }}{{ partial "llama-panel.html" . }}{{ end }}
+
 {{- $projects := partial "i18n/pages.html" (dict "sections" (slice "projects")) }}
 {{- with $projects }}
 {{- $featured := where . "Params.featured" true }}

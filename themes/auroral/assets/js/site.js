@@ -1,4 +1,5 @@
-// Theme toggle, code copy buttons, scrollable tables, TOC highlighting, hero diffraction.
+// Theme toggle, code copy buttons, scrollable tables, TOC highlighting, framed HTML pages,
+// model setup buttons, the Resources filter and the hero diffraction.
 (function () {
   const root = document.documentElement;
 
@@ -129,15 +130,26 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") pop.hidden = true; });
   }
 
-  // ----- interactive posts: fit the frame to its page and pass the colour theme on -----
-  document.querySelectorAll("iframe.interactive-frame").forEach((frame) => {
+  // ----- header height, for frames that fill the window below the header -----
+  const header = document.querySelector(".site-header");
+  const headerHeight = () => (header ? header.offsetHeight : 0);
+  if (header) {
+    const setHeaderVar = () => root.style.setProperty("--header-h", headerHeight() + "px");
+    setHeaderVar();
+    if ("ResizeObserver" in window) new ResizeObserver(setHeaderVar).observe(header);
+  }
+
+  // ----- HTML pages in frames (interactive posts and {{< embed >}}) -----
+  // Fit the frame to its page and pass the colour theme on. Pages on other sites can't be
+  // reached from here and are left alone.
+  document.querySelectorAll("iframe.html-frame").forEach((frame) => {
     const fixed = frame.hasAttribute("data-fixed-height");
     let stop = () => {};
     const setup = () => {
       stop();
       let doc;
       try { doc = frame.contentDocument; } catch (e) { return; } // page on another site: leave it alone
-      if (!doc || !doc.documentElement) return;
+      if (!doc || !doc.documentElement || doc.URL === "about:blank") return;
       const html = doc.documentElement;
 
       // Pages that style :root[data-theme="dark"|"light"] follow the site's theme toggle.
@@ -146,19 +158,29 @@
       const themeWatch = new MutationObserver(syncTheme);
       themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
-      // Links that leave the page open in the whole window, not inside the frame.
       doc.addEventListener("click", (e) => {
         const a = e.target.closest && e.target.closest("a[href]");
         if (!a || a.target) return;
         const samePage = a.origin === doc.location.origin && a.pathname === doc.location.pathname && a.search === doc.location.search;
-        if (!samePage) a.target = "_top";
+        // Links that leave the page open in the whole window, not inside the frame.
+        if (!samePage) { a.target = "_top"; return; }
+        // A frame that grows to fit has no scrollbar of its own, so #links inside it scroll the window.
+        if (!fixed && a.hash) {
+          const id = decodeURIComponent(a.hash.slice(1));
+          const el = doc.getElementById(id) || doc.getElementsByName(id)[0];
+          if (!el) return;
+          e.preventDefault();
+          const y = frame.getBoundingClientRect().top + el.getBoundingClientRect().top + window.scrollY - headerHeight() - 12;
+          window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        }
       });
 
       let sizeWatch = null;
       if (!fixed) {
         const fit = () => {
+          const border = frame.offsetHeight - frame.clientHeight;
           const h = Math.ceil(Math.max(html.offsetHeight, doc.body ? doc.body.scrollHeight : 0));
-          if (h > 0 && Math.abs(h - frame.clientHeight) > 1) frame.style.height = h + 2 + "px"; // +2: frame border
+          if (h > 0 && Math.abs(h - frame.clientHeight) > 1) frame.style.height = h + border + "px";
         };
         fit();
         sizeWatch = new ResizeObserver(fit);
@@ -169,8 +191,101 @@
     };
     frame.addEventListener("load", setup);
     // The frame may have finished loading before this script ran.
-    try { if (frame.contentDocument?.readyState === "complete" && frame.contentDocument.URL !== "about:blank") setup(); } catch (e) {}
+    try { if (frame.contentDocument?.readyState === "complete") setup(); } catch (e) {}
   });
+
+  // ----- {{< embed width="full" >}}: stretch to the window's width wherever the column sits -----
+  const fullEmbeds = document.querySelectorAll(".embed--full");
+  if (fullEmbeds.length) {
+    const place = () => fullEmbeds.forEach((el) => {
+      el.style.marginLeft = "0px";
+      el.style.width = "auto";
+      const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+      const gutter = Math.min(2.5 * rem, Math.max(rem, 0.04 * window.innerWidth)); // --gutter
+      const left = el.getBoundingClientRect().left;
+      const width = document.documentElement.clientWidth - 2 * gutter;
+      el.style.marginLeft = gutter - left + "px";
+      el.style.width = width + "px";
+    });
+    place();
+    window.addEventListener("resize", place, { passive: true });
+  }
+
+  // ----- home page model setups: buttons that fold each model's details open -----
+  // One model open per machine; clicking the open one folds it away again.
+  document.querySelectorAll("[data-llama-group]").forEach((group) => {
+    const buttons = Array.from(group.querySelectorAll(".llama-model"));
+    const paneOf = (b) => document.getElementById(b.getAttribute("aria-controls"));
+    const setOpen = (btn, open) => {
+      const pane = paneOf(btn);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!pane) return;
+      if (open) {
+        pane.classList.remove("is-closing");
+        pane.classList.add("is-open");
+        pane.inert = false;
+      } else if (pane.classList.contains("is-open")) {
+        pane.classList.remove("is-open");
+        pane.classList.add("is-closing"); // stays visible while it folds
+        pane.inert = true;
+        const done = () => pane.classList.remove("is-closing");
+        pane.addEventListener("transitionend", done, { once: true });
+        setTimeout(done, 400);
+      } else {
+        pane.inert = true;
+      }
+    };
+    buttons.forEach((b) => setOpen(b, false));
+    group.classList.add("is-enhanced");
+    buttons.forEach((btn) => btn.addEventListener("click", () => {
+      const opening = btn.getAttribute("aria-expanded") !== "true";
+      buttons.forEach((b) => { if (b !== btn) setOpen(b, false); });
+      setOpen(btn, opening);
+    }));
+  });
+
+  // ----- Resources page: category chips and text filter -----
+  const res = document.querySelector("[data-resources]");
+  if (res) {
+    const chips = Array.from(res.querySelectorAll(".resource-cat"));
+    const groups = Array.from(res.querySelectorAll(".resource-group"));
+    const input = res.querySelector(".resource-search input");
+    const none = res.querySelector(".resource-none");
+    let cat = "";
+    const apply = () => {
+      const terms = (input?.value || "").toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      groups.forEach((g) => {
+        let n = 0;
+        if (!cat || g.dataset.cat === cat) {
+          g.querySelectorAll(".resource").forEach((item) => {
+            const text = item.textContent.toLowerCase() + " " + (item.querySelector("a")?.href || "").toLowerCase();
+            const ok = terms.every((t) => text.includes(t));
+            item.hidden = !ok;
+            if (ok) n++;
+          });
+        }
+        g.hidden = n === 0;
+        shown += n;
+      });
+      chips.forEach((c) => c.setAttribute("aria-pressed", c.dataset.cat === cat ? "true" : "false"));
+      if (none) none.hidden = shown > 0;
+    };
+    const fromHash = () => {
+      const h = decodeURIComponent(location.hash.slice(1));
+      cat = chips.some((c) => c.dataset.cat === h && h) ? h : "";
+      apply();
+    };
+    chips.forEach((c) => c.addEventListener("click", () => {
+      cat = c.dataset.cat === cat ? "" : c.dataset.cat;
+      history.replaceState(null, "", cat ? "#" + cat : location.pathname + location.search);
+      apply();
+    }));
+    input?.addEventListener("input", apply);
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+    if (cat) window.scrollTo(0, 0); // the chips already show the group; don't jump past them
+  }
 
   // ----- hero title: colour fringes follow the pointer a little -----
   const title = document.querySelector(".hero-title");

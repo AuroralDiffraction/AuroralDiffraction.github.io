@@ -1,0 +1,6 @@
+{{- /* Whether an interactive post is shown full page (site header + the HTML page edge to edge)
+       instead of inside the post layout. Set per post with `fullpage: true|false`; the default
+       for all posts is params.interactiveFullPage in config.yml. Returns a bool. */ -}}
+{{- $full := site.Params.interactiveFullPage | default false }}
+{{- if isset .Params "fullpage" }}{{ $full = .Params.fullpage }}{{ end }}
+{{- return (cond (and (eq .Section "interactive") .IsPage (eq $full true)) true false) }}

@@ -1,0 +1,4 @@
+# Per-computer settings and scratch folders of run_tests.py
+config.local.json
+work/
+__pycache__/

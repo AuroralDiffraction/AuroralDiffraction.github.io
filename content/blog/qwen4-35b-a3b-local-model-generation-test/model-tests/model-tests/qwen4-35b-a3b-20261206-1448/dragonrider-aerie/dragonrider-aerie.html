@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Windlass Aerie — Dragonriders of the Northern Stacks</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10142c; }
+  #hud {
+    position: fixed; left: 18px; top: 14px; pointer-events: none;
+    color: #f3e6c8; font-family: Georgia, 'Times New Roman', serif;
+    text-shadow: 0 2px 10px rgba(0,0,0,.7);
+  }
+  #hud h1 { margin: 0; font-size: 21px; letter-spacing: 3px; font-weight: 600; }
+  #hud p  { margin: 5px 0 0; font-size: 12.5px; opacity: .82; font-style: italic; }
+  #hint {
+    position: fixed; right: 18px; bottom: 12px; pointer-events: none;
+    color: #d9c9a4; font-family: system-ui, sans-serif; font-size: 11px;
+    opacity: .75; text-shadow: 0 1px 6px #000;
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>&#9876; THE WINDLASS AERIE</h1>
+  <p>a dragonrider eyrie upon the northern sea stack</p>
+</div>
+<div id="hint">drag to orbit &nbsp;&middot;&nbsp; scroll to zoom</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+/* ============================================================
+   Renderer / scene / camera
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputEncoding = THREE.sRGBEncoding;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcf8a60, 140, 460);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1200);
+
+/* ============================================================
+   Dusk sky dome + sun disc
+   ============================================================ */
+function makeSkyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0.00, '#131a3c');
+  gr.addColorStop(0.42, '#39406c');
+  gr.addColorStop(0.70, '#a4614f');
+  gr.addColorStop(1.00, '#e8935c');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 2, 256);
+  return new THREE.CanvasTexture(c);
+}
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(700, 24, 16),
+  new THREE.MeshBasicMaterial({ map: makeSkyTexture(), side: THREE.BackSide, fog: false })
+);
+scene.add(sky);
+
+const sunPos = new THREE.Vector3(120, 34, -190);
+const sunDisc = new THREE.Mesh(
+  new THREE.SphereGeometry(16, 20, 20),
+  new THREE.MeshBasicMaterial({ color: 0xffd9a8, fog: false })
+);
+sunDisc.position.copy(sunPos).normalize().multiplyScalar(620);
+scene.add(sunDisc);
+
+/* ============================================================
+   Lights
+   ============================================================ */
+scene.add(new THREE.HemisphereLight(0x6a7fb5, 0x2a1f18, 0.55));
+
+const sun = new THREE.DirectionalLight(0xffa25e, 1.4);
+sun.position.copy(sunPos);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -75;
+sun.shadow.camera.right = 75;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -40;
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 500;
+sun.shadow.bias = -0.0006;
+scene.add(sun);
+scene.add(sun.target);
+
+/* ============================================================
+   Shared materials
+   ============================================================ */
+const M = {
+  rock:  new THREE.MeshStandardMaterial({ color: 0x63666c, roughness: 0.95, flatShading: true }),
+  rockDark: new THREE.MeshStandardMaterial({ color: 0x4e5158, roughness: 0.95, flatShading: true }),
+  stone: new THREE.MeshStandardMaterial({ color: 0x8a8175, roughness: 0.9 }),
+  stoneDark: new THREE.MeshStandardMaterial({ color: 0x6f675c, roughness: 0.9 }),
+  wood:  new THREE.MeshStandardMaterial({ color: 0x6e4a2f, roughness: 0.85 }),
+  woodDark: new THREE.MeshStandardMaterial({ color: 0x46311e, roughness: 0.9 }),
+  rope:  new THREE.MeshStandardMaterial({ color: 0x9c8560, roughness: 1 }),
+  shingle: new THREE.MeshStandardMaterial({ color: 0x5f4a3a, roughness: 0.9, flatShading: true }),
+  iron:  new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.5, metalness: 0.6 }),
+  dragonRed: new THREE.MeshStandardMaterial({ color: 0x8a2b2b, roughness: 0.7, flatShading: true }),
+  dragonWing: new THREE.MeshStandardMaterial({ color: 0x5c1f1f, roughness: 0.85, side: THREE.DoubleSide, flatShading: true }),
+  dragonGreen: new THREE.MeshStandardMaterial({ color: 0x2f6e4f, roughness: 0.7, flatShading: true }),
+  rider: new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.8 }),
+  cape:  new THREE.MeshStandardMaterial({ color: 0x9e2b25, roughness: 0.85, side: THREE.DoubleSide }),
+  flame: new THREE.MeshBasicMaterial({ color: 0xffa63c }),
+  ember: new THREE.MeshBasicMaterial({ color: 0xffe0a0 }),
+  egg:   new THREE.MeshStandardMaterial({ color: 0xd9cfba, roughness: 0.6 }),
+};
+
+function mesh(geo, mat, cast = true, receive = true) {
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = cast;
+  m.receiveShadow = receive;
+  return m;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+/* cylinder strut between two world points (a -> b), radii rA (at a), rB (at b) */
+function strut(a, b, rA, rB, mat) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  const m = mesh(new THREE.CylinderGeometry(rB, rA, len, 6), mat);
+  m.position.copy(a).lerp(b, 0.5);
+  m.quaternion.setFromUnitVectors(UP, dir.normalize());
+  return m;
+}
+
+/* ============================================================
+   Sea (animated)
+   ============================================================ */
+const seaGeo = new THREE.PlaneGeometry(760, 760, 96, 96);
+const seaBase = seaGeo.attributes.position.array.slice();
+const sea = new THREE.Mesh(
+  seaGeo,
+  new THREE.MeshStandardMaterial({ color: 0x1d4a66, roughness: 0.32, metalness: 0.08 })
+);
+sea.rotation.x = -Math.PI / 2;
+sea.receiveShadow = true;
+scene.add(sea);
+
+function updateSea(t) {
+  const pos = seaGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = seaBase[i * 3], y = seaBase[i * 3 + 1];
+    pos.setZ(i,
+      0.34 * Math.sin(x * 0.11 + t * 0.9) +
+      0.26 * Math.sin(y * 0.13 - t * 0.7) +
+      0.14 * Math.sin((x + y) * 0.21 + t * 1.3)
+    );
+  }
+  pos.needsUpdate = true;
+  seaGeo.computeVertexNormals();
+}
+
+/* ============================================================
+   Sea stack (main) — lathe profile, radially roughened, faceted
+   ============================================================ */
+function buildStack(points, seed) {
+  const pts = points.map(p => new THREE.Vector2(p[0], p[1]));
+  let geo = new THREE.LatheGeometry(pts, 22);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r < 0.05) continue;
+    const a = Math.atan2(z, x);
+    const n =
+      Math.sin(a * 3 + seed + y * 0.35) * 0.5 +
+      Math.sin(a * 7 - seed * 1.7 - y * 0.9) * 0.3 +
+      Math.sin(a * 11 + y * 2.1 + seed) * 0.2;
+    const s = 1 + n * 0.09;
+    pos.setXYZ(i, x * s, y + Math.sin(a * 5 + y * 1.3 + seed) * 0.14, z * s);
+  }
+  geo.computeVertexNormals();
+  return mesh(geo, M.rock);
+}
+
+const DECK = 34; // plateau top height of the main stack
+const mainStack = buildStack([
+  [12.0, -9], [10.5, -2], [8.4, 3], [6.6, 8], [5.4, 13],
+  [5.9, 17], [5.0, 21], [5.7, 25], [7.1, 28.5], [8.4, 31.5],
+  [8.6, 33.4], [6.2, 34.1], [0.01, 34.2],
+], 3.7);
+scene.add(mainStack);
+
+const farStack = buildStack([
+  [5.0, -6], [4.2, 0], [3.4, 4], [2.9, 8], [2.4, 12],
+  [2.0, 15.5], [1.4, 17.5], [0.01, 17.7],
+], 9.2);
+farStack.position.set(26, 0, -15);
+scene.add(farStack);
+
+/* weathered beam on the far stack */
+{
+  const g = new THREE.Group();
+  g.add(strut(new THREE.Vector3(-1.4, 17.7, 0), new THREE.Vector3(1.4, 20.6, 0), 0.16, 0.16, M.woodDark));
+  g.add(strut(new THREE.Vector3(1.4, 17.7, 0), new THREE.Vector3(-1.4, 20.6, 0), 0.16, 0.16, M.woodDark));
+  g.add(strut(new THREE.Vector3(0, 19.4, -1.6), new THREE.Vector3(0, 19.4, 1.6), 0.12, 0.12, M.woodDark));
+  g.position.set(26, 0, -15);
+  scene.add(g);
+}
+
+/* shoreline rocks */
+[[-9, 9], [11, -4], [-4, -12], [14, 6]].forEach(([x, z], i) => {
+  const r = mesh(new THREE.ConeGeometry(1.6 + i * 0.4, 4 + i * 1.4, 7), M.rockDark);
+  r.position.set(x, (4 + i * 1.4) * 0.32 - 1.2, z);
+  r.rotation.y = i * 1.3;
+  scene.add(r);
+});
+
+/* foam rings */
+const foams = [];
+[[12.5, 0.3], [4.6, 0.35]].forEach(([r, op], i) => {
+  const f = new THREE.Mesh(
+    new THREE.RingGeometry(r - 1.6, r + 1.2, 44),
+    new THREE.MeshBasicMaterial({ color: 0xf2e6d4, transparent: true, opacity: op, depthWrite: false })
+  );
+  f.rotation.x = -Math.PI / 2;
+  f.position.set(i === 0 ? 0 : 26, 0.22, i === 0 ? 0 : -15);
+  scene.add(f);
+  foams.push(f);
+});
+
+/* ============================================================
+   The Aerie — everything sits on the plateau at y = DECK
+   ============================================================ */
+const aerie = new THREE.Group();
+aerie.position.y = DECK;
+scene.add(aerie);
+
+/* --- ring wall with crenellations (gate gap toward +x) --- */
+for (let i = 0; i < 14; i++) {
+  if (i === 0 || i === 13) continue; // gate
+  const a = i / 14 * Math.PI * 2;
+  const seg = mesh(new THREE.BoxGeometry(3.3, 1.6, 0.8), M.stone);
+  seg.position.set(Math.cos(a) * 8.0, 0.8, Math.sin(a) * 8.0);
+  seg.rotation.y = -a;
+  aerie.add(seg);
+  const merlon = mesh(new THREE.BoxGeometry(0.8, 0.55, 0.85), M.stoneDark);
+  merlon.position.set(Math.cos(a) * 8.0, 1.85, Math.sin(a) * 8.0);
+  merlon.rotation.y = -a;
+  aerie.add(merlon);
+}
+/* gate posts */
+[[-0.28], [0.28]].forEach(([da]) => {
+  const p = mesh(new THREE.BoxGeometry(1, 3.2, 1), M.stoneDark);
+  p.position.set(Math.cos(da) * 8.1, 1.6, Math.sin(da) * 8.1);
+  aerie.add(p);
+});
+
+/* ============================================================
+   Hatchery — dome hut with glowing doorway and chimney smoke
+   ============================================================ */
+const hatchery = new THREE.Group();
+hatchery.position.set(-2.6, 0, -3.2);
+hatchery.rotation.y = Math.atan2(2.6, 3.2); // door faces the plaza
+aerie.add(hatchery);
+
+{
+  const base = mesh(new THREE.CylinderGeometry(3.1, 3.35, 3.6, 14), M.stone);
+  base.position.y = 1.8;
+  hatchery.add(base);
+
+  const dome = mesh(new THREE.SphereGeometry(3.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.shingle);
+  dome.position.y = 3.6;
+  hatchery.add(dome);
+
+  const door = mesh(new THREE.BoxGeometry(1.5, 2.3, 0.3), new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 1 }));
+  door.position.set(0, 1.15, 3.15);
+  hatchery.add(door);
+
+  const doorLight = new THREE.PointLight(0xff9540, 1.0, 15, 2);
+  doorLight.position.set(0, 2.0, 3.9);
+  hatchery.add(doorLight);
+  hatchery.userData.light = doorLight;
+
+  const windowGlow = mesh(
+    new THREE.CircleGeometry(0.32, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffb45c }),
+    false, false
+  );
+  windowGlow.position.set(2.4, 2.3, 2.0);
+  windowGlow.lookAt(windowGlow.position.clone().add(new THREE.Vector3(2.4, 0.4, 2.0)));
+  hatchery.add(windowGlow);
+
+  const chimney = mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.6, 8), M.stoneDark);
+  chimney.position.set(-1.4, 5.4, -1.0);
+  hatchery.add(chimney);
+
+  /* pennant on the dome */
+  const pole = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6), M.woodDark);
+  pole.position.y = 7.6;
+  hatchery.add(pole);
+  const flagShape = new THREE.Shape();
+  flagShape.moveTo(0, 0); flagShape.lineTo(1.5, 0.28); flagShape.lineTo(0, 0.62);
+  const flag = new THREE.Mesh(new THREE.ShapeGeometry(flagShape), M.cape);
+  flag.position.y = 8.2;
+  hatchery.add(flag);
+  hatchery.userData.flag = flag;
+
+  /* nest + eggs beside the door */
+  const nest = mesh(new THREE.TorusGeometry(0.62, 0.2, 7, 14), M.rope);
+  nest.rotation.x = -Math.PI / 2;
+  nest.position.set(1.9, 0.2, 3.4);
+  hatchery.add(nest);
+  [[-0.2, 0.05], [0.22, -0.12], [0.02, 0.24]].forEach(([ox, oz]) => {
+    const egg = mesh(new THREE.SphereGeometry(0.28, 10, 10), M.egg);
+    egg.scale.set(1, 1.25, 1);
+    egg.position.set(1.9 + ox, 0.42, 3.4 + oz);
+    hatchery.add(egg);
+  });
+}
+
+/* chimney smoke puffs */
+const smoke = [];
+for (let i = 0; i < 5; i++) {
+  const s = new THREE.Mesh(
+    new THREE.SphereGeometry(0.4, 7, 7),
+    new THREE.MeshBasicMaterial({ color: 0x9a938c, transparent: true, opacity: 0.3, depthWrite: false })
+  );
+  s.position.set(-4.0, DECK + 6.2, -4.2);
+  scene.add(s);
+  smoke.push(s);
+}
+
+/* ============================================================
+   Perches — posts with crossbars, rope wraps, one occupied
+   ============================================================ */
+function makePerch(len = 2.4) {
+  const g = new THREE.Group();
+  const post = mesh(new THREE.CylinderGeometry(0.16, 0.22, 3.0, 7), M.woodDark);
+  post.position.y = 1.5;
+  g.add(post);
+  const bar = strut(new THREE.Vector3(0, 2.9, -len / 2), new THREE.Vector3(0, 2.9, len / 2), 0.12, 0.12, M.wood);
+  g.add(bar);
+  const wrap = mesh(new THREE.TorusGeometry(0.2, 0.06, 6, 12), M.rope);
+  wrap.position.y = 2.72;
+  g.add(wrap);
+  return g;
+}
+[0.95, 1.35, 1.75, 2.15].forEach((a, i) => {
+  const p = makePerch(2.2 + (i % 2) * 0.5);
+  p.position.set(Math.cos(a) * 6.1, 0, Math.sin(a) * 6.1);
+  p.rotation.y = -a + Math.PI / 2;
+  aerie.add(p);
+  if (i === 1) p.userData.sleepsDragon = true;
+});
+
+/* sleeping dragon curled on the middle perch */
+{
+  const d = new THREE.Group();
+  const body = mesh(new THREE.SphereGeometry(0.85, 10, 8), M.dragonRed);
+  body.scale.set(1.1, 0.75, 1.35);
+  body.position.y = 0.62;
+  d.add(body);
+  /* folded wings */
+  [-1, 1].forEach(s => {
+    const w = mesh(new THREE.ConeGeometry(0.45, 1.7, 5), M.dragonWing);
+    w.scale.z = 0.4;
+    w.position.set(s * 0.55, 0.85, -0.1);
+    w.rotation.set(0.3, 0, s * 0.5);
+    d.add(w);
+  });
+  /* tail wrapped around */
+  const tail = strut(new THREE.Vector3(0, 0.35, -1.0), new THREE.Vector3(0.9, 0.28, 0.6), 0.28, 0.06, M.dragonRed);
+  d.add(tail);
+  /* head resting on forelegs */
+  const neck = strut(new THREE.Vector3(0, 0.7, 0.9), new THREE.Vector3(0, 0.5, 1.5), 0.3, 0.24, M.dragonRed);
+  d.add(neck);
+  const head = mesh(new THREE.SphereGeometry(0.34, 9, 8), M.dragonRed);
+  head.position.set(0, 0.42, 1.65);
+  d.add(head);
+  const snout = mesh(new THREE.ConeGeometry(0.2, 0.5, 6), M.dragonRed);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 0.36, 2.05);
+  d.add(snout);
+  [-1, 1].forEach(s => {
+    const horn = mesh(new THREE.ConeGeometry(0.06, 0.34, 5), M.woodDark);
+    horn.position.set(s * 0.18, 0.68, 1.5);
+    horn.rotation.x = -0.7;
+    d.add(horn);
+  });
+  d.scale.setScalar(1.15);
+  d.position.set(Math.cos(1.35) * 6.1, 2.75, Math.sin(1.35) * 6.1);
+  d.rotation.y = -1.35 + Math.PI; // head toward the sea
+  aerie.add(d);
+}
+
+/* ============================================================
+   Windlass — frame, drum, crank, rope down to a supply basket
+   ============================================================ */
+const windlass = new THREE.Group();
+windlass.position.set(4.8, 0, 2.5);
+windlass.rotation.y = Math.atan2(17, 9); // aim the haul line toward the boat
+aerie.add(windlass);
+
+{
+  const H = 2.6, half = 1.1;
+  [-1, 1].forEach(s => {
+    const x = s * half;
+    windlass.add(strut(new THREE.Vector3(x, 0, -0.75), new THREE.Vector3(x, H, 0), 0.14, 0.1, M.woodDark));
+    windlass.add(strut(new THREE.Vector3(x, 0, 0.75), new THREE.Vector3(x, H, 0), 0.14, 0.1, M.woodDark));
+  });
+  const drum = mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.7, 10), M.wood);
+  drum.rotation.z = Math.PI / 2;
+  drum.position.y = H;
+  windlass.add(drum);
+  windlass.add(strut(new THREE.Vector3(-half - 0.35, H, 0), new THREE.Vector3(half + 0.35, H, 0), 0.09, 0.09, M.iron));
+  /* crank */
+  windlass.add(strut(new THREE.Vector3(half + 0.35, H, 0), new THREE.Vector3(half + 0.7, H - 0.5, 0), 0.06, 0.06, M.iron));
+  const handle = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 6), M.wood);
+  handle.rotation.x = Math.PI / 2;
+  handle.position.set(half + 0.7, H - 0.5, 0.25);
+  windlass.add(handle);
+  /* coil of spare rope on the deck */
+  const coil = mesh(new THREE.TorusGeometry(0.42, 0.14, 6, 14), M.rope);
+  coil.rotation.x = -Math.PI / 2;
+  coil.position.set(-0.6, 0.14, -1.4);
+  windlass.add(coil);
+}
+
+/* rope + basket dangling down the stack face */
+const basket = new THREE.Group();
+{
+  const drumWorld = new THREE.Vector3(4.8, DECK + 2.6, 2.5);
+  const basketTop = new THREE.Vector3(11.2, 17.5, 6.4);
+  scene.add(strut(drumWorld, basketTop, 0.05, 0.05, M.rope));
+
+  const sides = mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.7, 9, 1, true), M.wood);
+  sides.position.y = -0.35;
+  basket.add(sides);
+  const rim = mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 12), M.woodDark);
+  rim.rotation.x = Math.PI / 2;
+  basket.add(rim);
+  const crate = mesh(new THREE.BoxGeometry(0.6, 0.5, 0.6), M.woodDark);
+  crate.position.y = -0.2;
+  crate.rotation.y = 0.5;
+  basket.add(crate);
+  basket.position.copy(basketTop);
+  basket.lookAt(drumWorld);
+  basket.rotateX(Math.PI / 2);
+  scene.add(basket);
+}
+
+/* torches */
+const torches = [];
+function makeTorch(x, z) {
+  const g = new THREE.Group();
+  const pole = mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.5, 6), M.woodDark);
+  pole.position.y = 1.25;
+  g.add(pole);
+  const bowl = mesh(new THREE.CylinderGeometry(0.22, 0.13, 0.3, 7), M.iron);
+  bowl.position.y = 2.55;
+  g.add(bowl);
+  const flame = mesh(new THREE.ConeGeometry(0.2, 0.75, 7), M.flame, false, false);
+  flame.position.y = 3.05;
+  g.add(flame);
+  const light = new THREE.PointLight(0xff8a3c, 1.1, 17, 2);
+  light.position.y = 3.1;
+  g.add(light);
+  g.position.set(x, 0, z);
+  aerie.add(g);
+  torches.push({ flame, light, seed: torches.length * 7.3 });
+}
+makeTorch(7.3, -1.9);
+makeTorch(7.3, 1.9);
+makeTorch(0.4, 6.8);
+
+/* crates and barrels near the gate */
+[[-5.4, 3.4, 0.5], [-5.9, 2.2, 0.42], [5.9, -4.6, 0.5]].forEach(([x, z, s]) => {
+  const b = mesh(new THREE.CylinderGeometry(s, s * 0.86, s * 2.2, 9), M.wood);
+  b.position.set(x, s * 1.1, z);
+  aerie.add(b);
+});
+const crate1 = mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M.woodDark);
+crate1.position.set(-6.2, 0.55, -0.6);
+crate1.rotation.y = 0.4;
+aerie.add(crate1);
+
+/* ============================================================
+   Dragons + rider
+   ============================================================ */
+function wingGeometry(s) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0);
+  sh.lineTo(s * 1.2, 1.7);
+  sh.lineTo(s * 4.6, 2.3);
+  sh.lineTo(s * 7.4, 0.7);
+  sh.lineTo(s * 5.2, -0.4);
+  sh.lineTo(s * 3.2, -1.5);
+  sh.lineTo(s * 1.4, -1.0);
+  sh.lineTo(0, -0.6);
+  return new THREE.ShapeGeometry(sh);
+}
+
+function buildDragon(scale, mat, withRider) {
+  const g = new THREE.Group();
+
+  const body = mesh(new THREE.SphereGeometry(1.05, 10, 8), mat);
+  body.scale.set(1, 0.85, 1.9);
+  g.add(body);
+
+  /* neck + head (+z is forward) */
+  g.add(strut(new THREE.Vector3(0, 0.25, 1.5), new THREE.Vector3(0, 0.85, 2.7), 0.4, 0.26, mat));
+  const head = mesh(new THREE.SphereGeometry(0.5, 9, 8), mat);
+  head.position.set(0, 0.9, 2.85);
+  g.add(head);
+  const snout = mesh(new THREE.ConeGeometry(0.3, 0.85, 6), mat);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 0.82, 3.5);
+  g.add(snout);
+  [-1, 1].forEach(s => {
+    const eye = mesh(new THREE.SphereGeometry(0.07, 6, 6), M.ember, false, false);
+    eye.position.set(s * 0.3, 1.05, 3.05);
+    g.add(eye);
+    const horn = mesh(new THREE.ConeGeometry(0.08, 0.55, 5), M.woodDark);
+    horn.position.set(s * 0.22, 1.3, 2.6);
+    horn.rotation.x = -0.8;
+    g.add(horn);
+  });
+
+  /* tail */
+  const tail = new THREE.Group();
+  tail.position.set(0, 0, -1.7);
+  let p = new THREE.Vector3(0, 0, 0);
+  [[1.3, 0.5, -0.15], [1.1, 0.36, -0.3], [0.95, 0.24, -0.45]].forEach(([len, r, dy]) => {
+    const q = p.clone().add(new THREE.Vector3(0, dy, -len));
+    tail.add(strut(p, q, r * 1.35, r, mat));
+    p = q;
+  });
+  const fin = new THREE.Shape();
+  fin.moveTo(0, 0); fin.lineTo(0.1, 0.9); fin.lineTo(-0.15, 1.6); fin.lineTo(0.55, 1.1); fin.lineTo(0.75, 1.9); fin.lineTo(1.1, 0.7); fin.lineTo(0, 0);
+  const finMesh = new THREE.Mesh(new THREE.ShapeGeometry(fin), mat);
+  finMesh.position.copy(p);
+  tail.add(finMesh);
+  g.add(tail);
+
+  /* tucked legs */
+  [-1, 1].forEach(s => {
+    [-0.6, 0.7].forEach(z => {
+      const leg = mesh(new THREE.ConeGeometry(0.22, 0.9, 6), mat);
+      leg.position.set(s * 0.7, -0.75, z);
+      leg.rotation.x = 0.9;
+      g.add(leg);
+    });
+  });
+
+  /* wings */
+  const wingR = new THREE.Group();
+  wingR.position.set(0.85, 0.55, 0.35);
+  wingR.add(new THREE.Mesh(wingGeometry(1), M.dragonWing));
+  const sparR = mesh(new THREE.CylinderGeometry(0.07, 0.03, 7.2, 5), mat);
+  sparR.rotation.z = Math.PI / 2;
+  sparR.position.set(3.6, 0.9, 0);
+  sparR.rotation.y = -0.12;
+  wingR.add(sparR);
+  g.add(wingR);
+
+  const wingL = new THREE.Group();
+  wingL.position.set(-0.85, 0.55, 0.35);
+  wingL.add(new THREE.Mesh(wingGeometry(-1), M.dragonWing));
+  const sparL = mesh(new THREE.CylinderGeometry(0.07, 0.03, 7.2, 5), mat);
+  sparL.rotation.z = Math.PI / 2;
+  sparL.position.set(-3.6, 0.9, 0);
+  sparL.rotation.y = 0.12;
+  wingL.add(sparL);
+  g.add(wingL);
+
+  if (withRider) {
+    const rider = new THREE.Group();
+    const torso = mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.75, 7), M.rider);
+    torso.position.y = 0.38;
+    rider.add(torso);
+    const headR = mesh(new THREE.SphereGeometry(0.22, 8, 8), M.rider);
+    headR.position.y = 0.95;
+    rider.add(headR);
+    const helm = mesh(new THREE.ConeGeometry(0.24, 0.3, 7), M.iron);
+    helm.position.y = 1.12;
+    rider.add(helm);
+    [-1, 1].forEach(s => {
+      const legR = mesh(new THREE.BoxGeometry(0.14, 0.16, 0.6), M.rider);
+      legR.position.set(s * 0.28, 0.02, 0.18);
+      rider.add(legR);
+    });
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.8), M.cape);
+    cape.position.set(0, 0.5, -0.35);
+    cape.rotation.x = 0.5;
+    rider.add(cape);
+    rider.position.set(0, 0.85, -0.2);
+    rider.rotation.y = Math.PI; // faces backward, cape streaming forward? keep facing back
+    g.add(rider);
+  }
+
+  g.scale.setScalar(scale);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  return { group: g, wingR, wingL, tail };
+}
+
+const flyer = buildDragon(1.7, M.dragonRed, true);
+scene.add(flyer.group);
+
+const distant = buildDragon(1.0, M.dragonGreen, false);
+scene.add(distant.group);
+
+/* ============================================================
+   Clouds
+   ============================================================ */
+const clouds = [];
+function makeCloud(radius, y, speed) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: 0xead9c8, roughness: 1 });
+  for (let i = 0; i < 5; i++) {
+    const s = mesh(new THREE.SphereGeometry(3 + Math.random() * 4, 8, 6), m, false, false);
+    s.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 7);
+    g.add(s);
+  }
+  scene.add(g);
+  clouds.push({ g, radius, y, speed, angle: Math.random() * Math.PI * 2 });
+}
+makeCloud(180, 60, 0.012);
+makeCloud(230, 78, 0.008);
+makeCloud(150, 52, 0.016);
+makeCloud(260, 88, 0.006);
+makeCloud(200, 66, -0.01);
+
+/* ============================================================
+   Rowboat below the windlass
+   ============================================================ */
+const boat = new THREE.Group();
+{
+  const hull = mesh(new THREE.BoxGeometry(3.6, 0.6, 1.3), M.woodDark);
+  hull.position.y = 0.3;
+  boat.add(hull);
+  const bow = mesh(new THREE.ConeGeometry(0.62, 1.2, 4), M.woodDark);
+  bow.rotation.z = -Math.PI / 2;
+  bow.rotation.y = Math.PI / 4;
+  bow.position.set(2.2, 0.3, 0);
+  boat.add(bow);
+  const mast = mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.4, 6), M.wood);
+  mast.position.set(-0.2, 1.5, 0);
+  boat.add(mast);
+  const sail = mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 7), M.rope);
+  sail.rotation.z = Math.PI / 2;
+  sail.position.set(-0.2, 2.5, 0);
+  boat.add(sail);
+  boat.position.set(17.5, 0, 9.5);
+  boat.rotation.y = -0.5;
+  scene.add(boat);
+}
+
+/* ============================================================
+   Camera controls — minimal orbit (no external dependencies)
+   ============================================================ */
+let theta = 2.35, phi = 1.12, dist = 100;
+const target = new THREE.Vector3(0, 27, 0);
+let dragging = false, px = 0, py = 0, idleSpin = true;
+
+function updateCamera() {
+  camera.position.set(
+    target.x + dist * Math.sin(phi) * Math.cos(theta),
+    target.y + dist * Math.cos(phi),
+    target.z + dist * Math.sin(phi) * Math.sin(theta)
+  );
+  camera.lookAt(target);
+}
+updateCamera();
+
+const el = renderer.domElement;
+el.addEventListener('mousedown', e => { dragging = true; idleSpin = false; px = e.clientX; py = e.clientY; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  theta -= (e.clientX - px) * 0.005;
+  phi = Math.min(1.5, Math.max(0.18, phi - (e.clientY - py) * 0.004));
+  px = e.clientX; py = e.clientY;
+});
+el.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist = Math.min(260, Math.max(34, dist + e.deltaY * 0.08));
+  idleSpin = false;
+}, { passive: false });
+el.addEventListener('touchstart', e => {
+  dragging = true; idleSpin = false;
+  px = e.touches[0].clientX; py = e.touches[0].clientY;
+}, { passive: true });
+el.addEventListener('touchmove', e => {
+  if (!dragging) return;
+  theta -= (e.touches[0].clientX - px) * 0.006;
+  phi = Math.min(1.5, Math.max(0.18, phi - (e.touches[0].clientY - py) * 0.005));
+  px = e.touches[0].clientX; py = e.touches[0].clientY;
+}, { passive: true });
+window.addEventListener('touchend', () => { dragging = false; });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ============================================================
+   Animation loop
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  if (!dragging && idleSpin) theta += 0.0011;
+  updateCamera();
+
+  updateSea(t);
+
+  /* dragons circle the stack */
+  const a1 = t * 0.22;
+  flyer.group.position.set(Math.cos(a1) * 26, 42 + Math.sin(t * 0.5) * 2.6, Math.sin(a1) * 26);
+  flyer.group.lookAt(Math.cos(a1 + 0.06) * 26, flyer.group.position.y, Math.sin(a1 + 0.06) * 26);
+  flyer.group.rotateZ(0.38); // bank into the turn
+  const flap = Math.sin(t * 3.2);
+  flyer.wingR.rotation.z = flap * 0.85 + 0.12;
+  flyer.wingL.rotation.z = -flap * 0.85 - 0.12;
+  flyer.tail.rotation.y = Math.sin(t * 1.6) * 0.18;
+
+  const a2 = -t * 0.16 + 2.0;
+  distant.group.position.set(Math.cos(a2) * 44, 54 + Math.sin(t * 0.7) * 3, Math.sin(a2) * 44);
+  distant.group.lookAt(Math.cos(a2 - 0.06) * 44, distant.group.position.y, Math.sin(a2 - 0.06) * 44);
+  distant.group.rotateZ(-0.3);
+  const flap2 = Math.sin(t * 2.7 + 1.5);
+  distant.wingR.rotation.z = flap2 * 0.8 + 0.1;
+  distant.wingL.rotation.z = -flap2 * 0.8 - 0.1;
+  distant.tail.rotation.y = Math.sin(t * 1.3 + 2) * 0.15;
+
+  /* torch flicker */
+  torches.forEach(({ flame, light, seed }) => {
+    const f = Math.sin(t * 11 + seed) * 0.5 + Math.sin(t * 23 + seed * 3) * 0.3;
+    light.intensity = 1.05 + f * 0.25;
+    flame.scale.set(1, 1 + f * 0.35, 1);
+  });
+
+  /* hatchery glow + flag */
+  hatchery.userData.light.intensity = 0.95 + Math.sin(t * 2.2) * 0.18;
+  hatchery.userData.flag.rotation.y = Math.sin(t * 2.6) * 0.25;
+
+  /* chimney smoke */
+  smoke.forEach((s, i) => {
+    const phase = (t * 0.5 + i * 0.8) % 4;
+    s.position.y = DECK + 6.3 + phase * 1.6;
+    s.position.x = -4.0 + Math.sin(t * 0.6 + i) * 0.4 + phase * 0.25;
+    s.scale.setScalar(0.5 + phase * 0.45);
+    s.material.opacity = 0.32 * (1 - phase / 4);
+  });
+
+  /* foam pulse, boat bob, basket sway, clouds */
+  foams.forEach((f, i) => f.scale.setScalar(1 + Math.sin(t * 1.4 + i) * 0.035));
+  boat.position.y = 0.1 + Math.sin(t * 0.9) * 0.14;
+  boat.rotation.z = Math.sin(t * 0.8) * 0.05;
+  boat.rotation.x = Math.sin(t * 0.65 + 1) * 0.04;
+  basket.rotation.z = Math.sin(t * 0.7) * 0.08;
+
+  clouds.forEach(c => {
+    c.angle += c.speed * 0.016;
+    c.g.position.set(Math.cos(c.angle) * c.radius, c.y + Math.sin(t * 0.1 + c.radius) * 1.5, Math.sin(c.angle) * c.radius);
+  });
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

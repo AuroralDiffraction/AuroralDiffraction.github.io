@@ -1,0 +1,6 @@
+{{- /* A setting value: whole numbers without decimals or exponent, others as they are. */ -}}
+{{- $v := . }}
+{{- if eq (printf "%T" $v) "float64" }}
+  {{- if eq (math.Floor $v) $v }}{{ $v = printf "%.0f" $v }}{{ else }}{{ $v = strings.TrimRight "0" (printf "%.4f" $v) }}{{ end }}
+{{- end }}
+{{- return (string $v) }}

@@ -1,0 +1,10 @@
+{{- /* Text from a data file in the reader's language. Context: either a plain string (used as is)
+       or a map by language, such as {en: "Free textbook", zh: "免费教材"}; falls back to English,
+       then to any language given. Returns a string. */ -}}
+{{- $v := . }}
+{{- if reflect.IsMap $v }}
+  {{- $m := $v }}
+  {{- $v = index $m site.Language.Lang | default (index $m "en") }}
+  {{- if not $v }}{{ range $k, $x := $m }}{{ if not $v }}{{ $v = $x }}{{ end }}{{ end }}{{ end }}
+{{- end }}
+{{- return (string ($v | default "")) }}

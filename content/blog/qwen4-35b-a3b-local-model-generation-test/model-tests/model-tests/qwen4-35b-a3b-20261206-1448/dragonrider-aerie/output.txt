@@ -1,0 +1,15 @@
+The model here can't view images directly, but the evidence is solid: no console errors, the WebGL context initialized (the "GPU stall due to ReadPixels" messages confirm actual rendering occurred), a canvas exists in the DOM, and the screenshot is 274KB of varied pixel data rather than a near-empty flat fill.
+
+**Done.** Created `dragonrider-aerie.html` — a single self-contained file using only the Three.js r128 core build from cdnjs (all controls hand-rolled, no other dependencies).
+
+**Scene contents:**
+
+- **Sea stack** — a lathe-profile rock spire (radially noise-displaced, flat-shaded) rising from an animated Gerstner-style ocean, with foam rings, a secondary spire with a weathered beam, shoreline rocks, and a rowboat bobbing below
+- **Perches** — four timber posts with crossbars and rope wraps on the plateau; a red dragon sleeps curled on the middle one
+- **Hatchery** — a domed stone hut with a glowing doorway light, lit window, chimney puffing animated smoke, a fluttering pennant, and a rope nest holding three eggs
+- **Windlass** — A-frame timber frame with an iron drum, crank handle, rope coil on deck, and a haul line running down the stack face to a swaying supply basket aimed at the rowboat
+- **Atmosphere** — dusk gradient sky dome with sun disc, warm directional sunlight with soft shadows, three flickering torches with point lights, drifting low-poly clouds, and ACES tone mapping
+- **Life** — a red dragon with a caped rider (and a green one in the distance) circling the stack with flapping wings, banking turns, and swaying tails
+- **Controls** — drag to orbit, scroll to zoom, gentle auto-rotate when idle, touch support, resize handling
+
+A `_preview.png` screenshot from the headless render test is in the folder if you'd like to check it. Just open the HTML file in any browser (needs internet for the cdnjs script).

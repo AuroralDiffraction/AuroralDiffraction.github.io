@@ -1,0 +1,219 @@
+The user is requesting an SVG of a pelican riding a bicycle. First, let me check the working directory, then create the SVG file. I'll go ahead and draw an SVG of a pelican riding a bicycle.
+
+Let's create an SVG with the following content:
+- Bicycle: two wheels with spokes, frame, handlebars, saddle, pedals
+- Pelican: large body, long beak with a pouch, wings, legs pedaling
+
+Let's design the coordinates carefully. Canvas will be 800x600.
+
+Bicycle: wheels of radius 90, centered at (250, 450) and (550, 450). Frame connecting them: bottom bracket around (400, 450)? Actually the typical bicycle geometry is: rear wheel center (250,450), front wheel center (550,450), bottom bracket at (400, 460)? Bottom bracket should be slightly below/between. Let's keep it simple: bottom bracket (390, 440). Frame: from rear axle (250,450) to seat tube top (350,300), from BB to front of seat tube... Let's keep it simple with standard diamond frame:
+
+- Rear axle: (240, 450)
+- Front axle: (560, 450)
+- Bottom bracket: (390, 450)
+- Seat tube top: (355, 310)
+- Head tube: (490, 320) to (510, 380), connecting to front axle with fork
+- Top tube: from (355,310) to (490,320)
+- Down tube: from (390,450) to (505, 375)
+- Chainstay: from (240,450) to (390,450)
+- Seat stay: from (240,450) to (355,310)
+- Fork: from (505,375) to (560,450)
+- Handlebars: from (490,320) up to (485, 300), with grip
+- Saddle at (355, 305): ellipse
+- Crank: from (390,450) to pedal (430, 470) etc.
+
+Pelican sits on saddle and leans forward to handlebars:
+- Body: large ellipse centered around (330, 250), rotated
+- Pelican is big, sitting on saddle at (355, 305)
+- Tail feathers pointing back-left
+- Neck curving up from front of body to head around (500, 160)
+- Head with long beak extending forward to (650, 190), with pouch below
+- Wing reaching down to handlebars at (485, 300)
+- Legs from bottom of body to pedals: hip around (350, 300), knee bent, foot on pedal at (430, 470). Two legs.
+
+Pelican colors: white body, yellowish/orange beak, orange feet.
+
+Add motion lines, or a background? Keep it simple, maybe make it a cute cartoon. Add a helmet? Optional. Could add a small helmet for fun, but let's keep it clean.
+
+Let's write the SVG with groups and transforms.
+
+Wheels: circles with stroke, spokes as lines generated manually (8 spokes per wheel). Could use <g> with rotation transforms.
+
+Let me write the code:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- sky background optional -->
+  ...
+</svg>
+```
+
+Include soft background: pale sky gradient, ground line.
+
+Spokes: define a single wheel group with 8 lines rotated by 45° increments, then <use> it at two positions.
+
+Pelican details:
+- Body: rotated ellipse, white with light gray shading
+- Tail: overlapping triangles behind
+- Neck: thick curved path (using stroke with round linecap)
+- Head: circle
+- Beak: upper mandible as long triangle/path, pouch as orange path below
+- Eye: dot with highlight
+- Wing: curved shape reaching to handlebar, tip touching grip
+- Legs: two, orange, with webbed feet on pedals
+- Maybe add a small helmet too.
+
+Let's calculate the neck: body front around (430, 230). Neck curves up to head (520, 150). Use a path with stroke width ~28.
+
+Beak: head is at (520,150), beak extends to (680, 175), pouch bulges below. Upper beak: path M 540,140 L 685,172 L 545,158 Z, roughly. Pouch: path from (545,155) curving down to (685,178). Actually let's make it like this: upper beak triangle from top of head: M 535,138 L 690,170 L 540,155 Z. Pouch: M 540,152 Q 620,215 690,176 — fill orange.
+
+Legs: hip at (340, 310), pedal at (420, 475): leg goes down from hip to knee (370, 400), then to foot (420, 475). Draw with stroke width 8 orange, feet as small triangles at pedal location. Second leg offset back for depth (darker color).
+
+Crank arm: from (390,450) to (420,475), with pedal line. Rear pedal (360, 425) also with darker-colored leg.
+
+Handlebars: from top of head tube (490,320) up to (480, 295), then forward grip to (510, 290)? Wing tip rests at (500, 300).
+
+Seat: saddle path at (350, 300): flat ellipse, rotated.
+
+Add motion lines behind, sun, ground.
+
+Let's write the file pelican-bike.svg in cwd. Then validate with read? Rendering isn't easy; maybe validate XML in Python if available. Let's write and check with xmllint or python.
+
+Let me carefully assemble the full SVG.
+
+Ground: y=540, wheel bottoms at 540 (wheel center y 450 + radius 90 = 540). Good.
+
+Background: rect fill light blue #dff3fb, sun circle, ground rect #cfe8c9 from y 540 to 600.
+
+Wheel design: tire stroke #2b2b2b width 12, rim circle r=70 stroke #888 width 3, spokes r 68 to 0? Lines from center outward length 66, 8 directions. Hub is small circle.
+
+Spokes as <g id="spokes">, lines at angles: (66,0), (46.7,46.7), (0,66), (-46.7,46.7), etc. Use transform rotate.
+
+Simplify: define wheel as <g id="wheel">:
+```
+<g id="wheel">
+  <circle r="90" fill="none" stroke="#2b2b2b" stroke-width="13"/>
+  <circle r="72" fill="none" stroke="#9aa0a6" stroke-width="4"/>
+  <g stroke="#b8bdc4" stroke-width="3">
+    <line x1="0" y1="0" x2="0" y2="-72"/>
+    <line x1="0" y1="0" x2="0" y2="72"/>
+    <line x1="-72" y1="0" x2="72" y2="0"/>
+    <line x1="0" y1="0" x2="64" y2="-64"/>  ... 
+```
+Better approach: draw lines as full diameter lines rotated at 0,45,90,135: line x2=72,y2=0 rotated 0,45,90,135 degrees. That gives 8 spokes.
+
+And then <use href="#wheel" x/y transform translate>.
+
+Frame color red #d94f3d.
+
+Order: background, wheels, frame, chain, pelican back leg, pelican body, front leg, handlebars/saddle (maybe saddle before pelican), beak last.
+
+Chain: two lines connecting circles: rear cog r=20 at (240,450), chainring r=30 at (390,450). Lines: top (240,430)-(390,420)? Just do simple straight lines: (240,432) to (390,422) and (240,468) to (390,478). Rough.
+
+Crank and pedal: circle for chainring, crank arm line from (390,450) to (425,478), with pedal rect there. Rear pedal at (355,422), with line from center in opposite direction.
+
+Pelican body: main ellipse centered (330,255), rx 105, ry 75, rotate -15. White with stroke #d9d9d9? Use fill #ffffff stroke #c9c9c9.
+
+Tail: path behind: from (235,285) to (170,320), feather triangles.
+
+Neck: path M 415,225 C 470,190 480,160 505,150, stroke #ffffff width 34, no fill, linecap round. Need outline; stroke on white path over body looks fine.
+
+Head: circle at (515,148) r 26, fill white, stroke #c9c9c9.
+
+Eye: circle (523,142) r 4 black, highlight.
+
+Beak: upper: path M 535,140 L 695,168 Q 700,173 694,176 L 538,160 Z fill #f5a623 stroke #d98e1f. Pouch: path M 540,158 C 590,225 660,225 692,174 ... fill #ffbf5e.
+
+Hmm, pouch is under beak: from throat (535,165) curving down-right to beak tip (692,172). Path: M 536,160 C 560,220 650,222 690,172 Z with fill orangey.
+
+Wing: from shoulder (350,230) reaching to handlebar (495,300): path M 340,220 C 420,230 470,260 495,298 C 470,305 430,300 390,280 C 360,265 340,250 330,235 Z, fill white stroke gray, maybe wingtip gray too. Or wing gripping handlebar: wingtip as rounded shape at (495,300).
+
+Legs: orange #f5a623, stroke width 9, round.
+Back leg (darker #d98e1f): hip (330,320) -> knee (360,400) -> foot (357,425) rear pedal. Foot as small path.
+Front leg: hip (350,325) -> knee (395,410) -> foot (425,478). Feet on pedals: webbed triangle at pedal.
+
+Pedals: rotated rect.
+
+Helmet (optional, fun): pink helmet on head: path arc on top of head.
+
+Motion lines: 3 short lines behind rear wheel.
+
+Let me re-check the frame geometry with wheel centers (240,450) and (560,450), r 90:
+- Seat tube: (240,450) to? No — seat tube is from BB (390,450) to seat (355,310). Top tube from (355,310) to (490,318). Down tube from (390,450) to (505,372). Head tube from (490,318) to (508,378). Fork from (508,378) to (560,450). Chainstays from (240,450) to (390,450) — slightly offset for two sides: just one line + seat stay from (240,450) to (355,310). Good.
+
+Handlebars: stem from (490,318) to (485,296), then bar: curve to (520,292), grip. Simplify: path M 485,296 Q 470,290 465,300? Drop bar shape maybe: keep simple: stem up, then forward grip line to (525,290) with grip circle.
+
+Hmm, wing reaches (495,300) near handlebars. Fine — wingtip grips at (490,298).
+
+Saddle: path at (355,305): ellipse-ish path: M 325,300 Q 355,288 385,300 Q 355,312 325,300 Z fill #333. Seatpost line from (355,310) to (355,300)? Seat tube already goes there.
+
+Order to draw so saddle is under pelican: frame, saddle, pelican.
+
+Also chain guard / chainring: circle r 30 at (390,450) with stroke.
+
+Pedal crank: line from (390,450) to (425,478) width 7 dark; pedal: rect centered (425,478) w 26 h 8 rotated -38°? Just draw rect rotated. Rear crank line (390,450)-(355,422), pedal there.
+
+Legs attach to pedal: front foot at (425,478), rear foot at (355,422).
+
+Hip position: body ellipse center (330,255), rotated -15, rx105 ry75. Bottom of body around (330, 320). Legs from (335,315) and (350,320).
+
+Front leg: M 350,318 Q 385,380 398,408 ... then lower shin to foot (425,478): 2 segments polyline: 350,318 -> 395,405 -> 425,478. Slight bend at knee. Draw with 2-segment polyline, stroke round join.
+
+Rear leg: 335,315 -> 350,390 -> 355,422.
+
+Foot: small webbed triangle at pedal: path like M 415,478 L 445,478 L 435,492 Z, oriented.
+
+Wing tip: overlaps handlebar.
+
+Add beak highlight, cheek blush maybe.
+
+Motion lines: (120,430)-(170,430) etc. left of rear wheel? Pelican faces right, moves right, so motion lines behind: x 90-170, y 400, 430, 460, stroke #9fc9e0.
+
+Sun in top-left (90,90) r 38 #ffd76e, maybe with rays.
+
+Let's write the file. Then validate XML with python (xml.dom.minidom parse). Good.
+
+Let me write it out.
+
+Beak: head at (515,148), r 26. Beak starts at x~538. Upper beak: M 536,138 L 700,166 L 698,174 L 540,162 Z. Pouch: M 542,160 C 585,230 655,225 696,172 L 692,170 ... close with line back. Fill #ffb64d, stroke #e0921f.
+
+Neck connects body to head: body front-top around (420,215). Path M 410,220 C 455,205 470,175 505,152, stroke white width 34. Then head circle covers end. Outline: stroke gray? White neck over sky needs outline to be visible... Sky is light blue so white shows. Fine. Add subtle gray stroke: draw a slightly larger stroke #c9c9c9 width 38 below white width 32. Good.
+
+Tail feathers: from back of body (240,290): path M 245,270 L 160,300 L 175,315 L 165,330 L 250,315 Z fill white stroke gray.
+
+Wing detail: main wing path fill #f4f4f4 stroke #b9bec4: M 335,215 C 415,222 468,252 492,296 C 480,308 448,306 405,288 C 368,272 340,248 328,228 Z. Add feather lines.
+
+Wingtip at handlebar grip (490,296).
+
+Crank arm: front crank from BB (390,450) to pedal (425,478): line stroke #333 width 7. Pedal: rect x 412 y 474 w 30 h 8 rx 2 fill #222. Rear: line (390,450)-(355,422), pedal rect centered (355,422) fill #444 (behind? draw before rear leg).
+
+Chainring: circle (390,450) r 30 stroke #555 width 5 fill none; cog r 14 at (240,450). Chain lines: M 240,436 L 390,420? Chain top: tangent approximately y-14 at cog, y-30 at ring: line from (240,436) to (390,420); bottom (240,464) to (390,480). Stroke #555 width 3, dashed? Solid is fine.
+
+Frame: stroke #d94f3d width 9 round:
+- Seat tube: M 390,450 L 352,308
+- Top tube: M 352,308 L 492,318
+- Down tube: M 390,450 L 506,376
+- Head tube: M 492,318 L 506,376 (short)
+- Fork: M 506,376 L 560,450
+- Chainstay: M 240,450 L 390,450
+- Seat stay: M 240,450 L 352,308
+- Stem: M 492,318 L 486,294
+- Handlebar: M 486,294 Q 466,288 462,302 ... maybe simpler: M 486,294 C 470,284 458,292 462,306 (curve of drop bar) and grip. Hmm, keep simple straight bar: M 486,294 L 516,290, grip circle at (520,290) r 6? But wing tip is at (492,296) near stem... Wing reaches bar near (486,294). Wingtip at (490,296), just below bar. OK.
+
+Saddle: M 320,304 Q 352,290 384,302 Q 352,314 320,304 Z fill #333, on top of seat tube top (352,308).
+
+Order: wheels (with <use>), chain, frame, stem/handlebar, saddle, rear crank+pedal, rear leg, body, tail, neck, wing, front leg (in front of body? front leg should be visible — draw after body), head, beak, helmet, eye.
+
+Front leg from hip (350,318) — hip below body; drawing after body will show whole leg. Fine.
+
+Front foot on pedal (425,478): foot path M 412,474 L 446,474 L 436,490 Q 424,494 412,486 Z, fill #f5a623.
+
+Rear foot at (355,422) similarly, smaller, darker.
+
+Helmet: head center (515,148) r 26. Helmet: path M 489,142 A 27 27 0 0 1 541,142 L 537,132 ... simpler: half circle: M 488,146 A 27,27 0 0,1 542,146 Z fill #ff6b81, plus strap line. But beak comes out from x 536... Helmet covers top of head; eye at (523,142) is under rim? Move eye to (522,150). Helmet rim at y 146 crosses... Put helmet higher: path M 490,140 A 26,26 0 0 1 540,140 L 540,146 L 490,146 Z. Eye at (520,152)? Head r26 center (515,148): eye around (524,146). Hmm, helmet covers y<146. Eye at (524,154), beak starts at y 138-162... beak top at (536,138) overlaps helmet edge. Adjust: put beak lower: upper beak M 536,146 L 700,172 L 698,180 L 540,164. Pouch below.
+
+Actually, maybe skip helmet to avoid clutter? A little helmet is cute. Let me include small one.
+
+Also, add a smile line? Not needed.
+
+Let me write the file.
