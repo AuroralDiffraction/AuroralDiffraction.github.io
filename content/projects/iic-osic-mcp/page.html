@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IIC-OSIC-MCP: AI agents that design chips with open-source EDA</title>
+<link rel="alternate" hreflang="zh-CN" href="page-zh.html">
+<meta name="description" content="An MCP server and agent skills that let AI assistants run full analog, digital and mixed-signal IC design in IIC-OSIC-TOOLS with open PDKs.">
+<meta property="og:title" content="IIC-OSIC-MCP">
+<meta property="og:description" content="AI agents that design chips with open-source EDA, end to end.">
+<meta property="og:image" content="https://auroraldiffraction.github.io/projects/iic-osic-mcp/cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#090c1c; --bg2:#121834; --panel:#141b38; --panel2:#1a2246; --line:#27305a;
+  --text:#eef2ff; --muted:#98a2c8; --dim:#6c76a0;
+  --cyan:#40e0ff; --magenta:#ec48d2; --violet:#8b5cf6; --gold:#facc15; --green:#34d399;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html{background:var(--bg)}
+body{margin:0;font:16px/1.6 var(--sans);color:var(--text);
+  background:radial-gradient(1100px 600px at 75% 0%,#241a52 0%,transparent 60%),
+             linear-gradient(180deg,var(--bg) 0%,var(--bg2) 45%,var(--bg) 100%)}
+body::before{content:"";position:absolute;left:0;right:0;top:0;height:900px;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#1a2348 1px,transparent 1px),linear-gradient(90deg,#1a2348 1px,transparent 1px);
+  background-size:40px 40px;mask-image:linear-gradient(180deg,#000,transparent 70%)}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px;position:relative}
+section{padding:56px 0}
+h1,h2,h3{line-height:1.15;margin:0 0 .5em}
+h2{font-size:clamp(1.6rem,3vw,2.1rem);font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0 0 1em}
+.kicker{font:600 .78rem/1 var(--mono);letter-spacing:.14em;color:var(--cyan);text-transform:uppercase;margin-bottom:14px}
+.muted{color:var(--muted)}
+code,kbd{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:#1d2650;border:1px solid var(--line);border-radius:6px;padding:.08em .4em}
+
+.lang{position:absolute;top:18px;right:24px;font:600 .8rem var(--mono);display:flex;gap:4px;z-index:2}
+.lang a,.lang b{padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lang b{color:var(--text);background:var(--panel)}
+.lang a:hover{text-decoration:none;border-color:var(--cyan);color:var(--text)}
+/* hero */
+.hero{padding:64px 0 24px}
+.hero h1{font-size:clamp(2.6rem,7vw,4.6rem);font-weight:800;letter-spacing:-.03em;margin-bottom:.15em}
+.hero .tag{font-size:clamp(1.15rem,2.4vw,1.5rem);font-weight:500;max-width:46ch}
+.hero .tag span{color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 34px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font-weight:600;
+  border:1.5px solid var(--line);color:var(--text);background:var(--panel)}
+.btn:hover{text-decoration:none;border-color:var(--cyan)}
+.btn.primary{background:linear-gradient(90deg,#1f6f8a,#6b2fa8);border-color:transparent}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center}
+.chip{display:block;width:100%;max-width:440px;margin-left:auto;filter:drop-shadow(0 30px 60px rgba(139,92,246,.45))}
+.chipcap{font:500 .78rem var(--mono);color:var(--dim);text-align:right;margin-top:8px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.pill{font:600 .82rem var(--sans);padding:6px 12px;border-radius:999px;border:1.5px solid var(--cyan);background:#0d2a3a}
+.pill.m{border-color:var(--magenta);background:#2d1034}.pill.g{border-color:var(--gold);background:#2e260a}
+.pills i{color:var(--dim);font-style:normal}
+@media (max-width:820px){.hero-grid{grid-template-columns:1fr}.chip{margin:0 auto;max-width:320px}.chipcap{text-align:center}}
+
+/* cards */
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card .ic{font:600 .75rem var(--mono);color:var(--gold);letter-spacing:.1em;margin-bottom:10px}
+.card p{color:var(--muted);margin:0}
+.note{margin-top:22px;border-left:3px solid var(--cyan);background:#10173a;padding:14px 18px;border-radius:0 10px 10px 0;color:var(--muted)}
+.note b{color:var(--text)}
+
+/* flow diagram */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:14px;margin-top:8px}
+.node{border:1.5px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+.node h3{margin-bottom:.3em}
+.node p{color:var(--muted);font-size:.93rem;margin:0}
+.node.a{border-color:#2b6f86}.node.b{border-color:#6c3fb0}.node.c{border-color:#8a6b10}
+.arrow{align-self:center;font:600 .78rem var(--mono);color:var(--dim);text-align:center;line-height:1.3}
+.arrow b{display:block;font-size:1.6rem;color:var(--muted);font-family:var(--sans)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tools span{font:500 .74rem var(--mono);padding:3px 8px;border-radius:999px;background:#1c2450;color:#c9d1f5}
+@media (max-width:820px){.flow{grid-template-columns:1fr}.arrow b{transform:rotate(90deg)}}
+
+/* install */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:-1px}
+.tab{font:600 .9rem var(--sans);color:var(--muted);background:none;border:1px solid transparent;border-bottom:none;
+  padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer}
+.tab[aria-selected=true]{color:var(--text);background:var(--panel);border-color:var(--line)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:22px}
+.panel[hidden]{display:none}
+.panel p{color:var(--muted)}
+.panel p b{color:var(--text)}
+.code{position:relative;margin:10px 0 18px}
+pre{margin:0;background:#0b1029;border:1px solid var(--line);border-radius:10px;padding:14px 76px 14px 16px;overflow-x:auto;
+  font:13.5px/1.55 var(--mono);color:#dfe5ff}
+pre .c{color:var(--dim)}
+.copy{position:absolute;top:8px;right:8px;font:600 .72rem var(--mono);color:var(--muted);background:#1a2246;
+  border:1px solid var(--line);border-radius:7px;padding:4px 9px;cursor:pointer}
+.copy:hover{color:var(--text);border-color:var(--cyan)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.steps li{counter-increment:s;color:var(--muted);padding-left:34px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;
+  background:#1d2650;color:var(--cyan);font:600 .75rem/22px var(--mono);text-align:center}
+.steps li b{color:var(--text)}
+table.opts{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:6px}
+.opts td{border-top:1px solid var(--line);padding:8px 10px;color:var(--muted);vertical-align:top}
+.opts td:first-child{white-space:nowrap;color:var(--text);font-family:var(--mono);font-size:.85rem}
+
+/* examples */
+.ex{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;margin-bottom:46px}
+.ex:nth-of-type(even) .media{order:2}
+.media{display:grid;gap:12px}
+.media.two{grid-template-columns:1fr 1fr}
+.media img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+.media figure{margin:0}
+.media figcaption{font-size:.8rem;color:var(--dim);margin-top:6px}
+.badge{display:inline-block;font:600 .72rem var(--mono);letter-spacing:.08em;padding:4px 10px;border-radius:999px;margin-bottom:12px}
+.badge.d{background:#3a1440;color:#f5a3e8}.badge.a{background:#0f3442;color:#8eeaff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.15rem}
+.stat span{font-size:.78rem;color:var(--dim)}
+.links{display:flex;flex-wrap:wrap;gap:14px;font-weight:600;font-size:.93rem}
+@media (max-width:820px){.ex{grid-template-columns:1fr}.ex:nth-of-type(even) .media{order:0}}
+
+/* pdks */
+.pdks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.pdk{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.pdk b{font-family:var(--mono);color:var(--gold)}
+.pdk span{display:block;font-size:.84rem;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--dim);font-size:.88rem}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hero" style="position:relative">
+  <nav class="lang" aria-label="Language"><b>EN</b><a href="page-zh.html" hreflang="zh-CN" lang="zh-CN">中文</a></nav>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">MCP server · agent skills · open PDKs</div>
+      <h1>IIC-OSIC-MCP</h1>
+      <p class="tag">AI agents that design chips <span>with open-source EDA, from specification to a signed-off layout.</span></p>
+      <div class="btns">
+        <a class="btn primary" href="#install">Install in one line</a>
+        <a class="btn" href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub</a>
+        <a class="btn" href="#examples">See examples</a>
+      </div>
+      <div class="pills" aria-label="Design flow">
+        <span class="pill">spec</span><i>→</i><span class="pill">RTL / schematic</span><i>→</i><span class="pill">simulate</span><i>→</i>
+        <span class="pill m">place &amp; route</span><i>→</i><span class="pill m">DRC · LVS · PEX</span><i>→</i><span class="pill g">GDS</span>
+      </div>
+    </div>
+    <div>
+      <img class="chip" src="chip.webp" alt="Layout of a UART macro in sky130A, designed and signed off by an AI agent, drawn as a packaged chip">
+      <p class="chipcap">UART · sky130A · 213 × 224 µm · signed off by an AI agent</p>
+    </div>
+  </div>
+</header>
+
+<section id="what">
+  <div class="wrap">
+    <div class="kicker">What it is</div>
+    <h2>Your AI assistant, working inside a full open-source chip-design lab</h2>
+    <p class="muted" style="max-width:72ch">IIC-OSIC-MCP connects any AI tool that speaks the Model Context Protocol to the
+      IIC-OSIC-TOOLS container on your own machine. The agent writes RTL and schematics, simulates them, runs layout and
+      verification, looks at plots and layouts, and writes up the results. Everything runs in your container, and your designs stay in your own folder.</p>
+    <div class="grid3">
+      <div class="card"><div class="ic">01 · MCP SERVER</div><h3>Shell, jobs and images</h3>
+        <p>Ten tools: run commands with a per-call PDK switch, start and poll long jobs (LibreLane, corner sweeps),
+          read and write files, view plots and layout renders, show GUIs. One Python file, no packages. On the host it only ever runs <code>docker exec</code>.</p></div>
+      <div class="card"><div class="ic">02 · AGENT SKILLS</div><h3>Know-how, not just access</h3>
+        <p>A generic skill covers PDK selection, model includes tested on every PDK, and analog and digital flow recipes.
+          Two example skills add debugged kit scripts for complete analog and digital flows.</p></div>
+      <div class="card"><div class="ic">03 · WORKED EXAMPLES</div><h3>Taken to sign-off</h3>
+        <p>A UART hardened from RTL to a clean GDS, and two OTAs taken from gm/Id sizing to RC-extracted verification.
+          Each came with an IEEE-style report written by the agent.</p></div>
+    </div>
+    <p class="note"><b>IIC-OSIC-TOOLS</b> is a ready-made Docker image, maintained by the Institute for Integrated Circuits
+      at JKU Linz, that bundles the open-source IC design tools with the open PDKs. The whole chip-design tool chain runs
+      from one container on Windows, macOS or Linux. <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">Learn more →</a></p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="kicker">How it works</div>
+    <h2>Three pieces, all on your machine</h2>
+    <div class="flow">
+      <div class="node a"><h3>AI assistant</h3><p>Claude, Cursor, VS Code Copilot, Codex, Gemini CLI, Windsurf… any MCP client, plus the skills.</p></div>
+      <div class="arrow"><b>→</b>stdio<br>MCP</div>
+      <div class="node b"><h3>iic_osic_mcp.py</h3><p>Standard-library Python. Finds the container and runs <code>docker exec</code>: nothing else on the host.</p></div>
+      <div class="arrow"><b>→</b>docker<br>exec</div>
+      <div class="node c"><h3>IIC-OSIC-TOOLS</h3><p><code>/foss/designs</code> = your designs folder, <code>/foss/pdks</code> = open PDKs.</p>
+        <div class="tools"><span>xschem</span><span>ngspice</span><span>Xyce</span><span>magic</span><span>KLayout</span><span>netgen</span><span>Yosys</span><span>Verilator</span><span>cocotb</span><span>LibreLane</span><span>OpenROAD</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="kicker">Install</div>
+    <h2>One line, or step by step</h2>
+    <p class="muted" style="max-width:72ch">The installer checks Python and Docker (and offers the official IIC-OSIC-TOOLS
+      prerequisites installer if Docker is missing). It then pulls and starts the container, registers the MCP server with the
+      Claude apps it finds, installs the skills and runs a self-check. Needs Docker or Podman, about 20 GB of disk, and Python 3.8+.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-t="unix">Linux / macOS</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="win">Windows</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="other">Other AI tools</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="opts">Options</button>
+    </div>
+
+    <div class="panel" id="p-unix" role="tabpanel">
+      <p><b>Quick install</b> with defaults:</p>
+      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.sh | bash</pre><button class="copy">copy</button></div>
+      <p><b>Step by step</b>: asks about the image tag, designs folder, ports, default PDK, VNC password, clients, skills and example kits.</p>
+      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.sh | bash -s -- --interactive</pre><button class="copy">copy</button></div>
+      <ol class="steps">
+        <li><b>Restart your AI app</b> so it starts the MCP server.</li>
+        <li>Ask: <code>Check the IIC-OSIC-TOOLS environment and list the PDKs.</code></li>
+        <li>Then something real: <code>Write an SPI slave, verify it with cocotb and harden it on gf180mcuD.</code></li>
+      </ol>
+    </div>
+
+    <div class="panel" id="p-win" role="tabpanel" hidden>
+      <p><b>Quick install</b> in PowerShell:</p>
+      <div class="code"><pre>irm https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.ps1 | iex</pre><button class="copy">copy</button></div>
+      <p><b>Step by step</b>:</p>
+      <div class="code"><pre>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.ps1))) -Interactive</pre><button class="copy">copy</button></div>
+      <p>If Docker Desktop is missing, the installer offers the official IIC-OSIC-TOOLS installer (WSL2, Docker Desktop, git).
+        That installer asks before each step and may need a reboot. Afterwards, start Docker Desktop and run the line again.</p>
+    </div>
+
+    <div class="panel" id="p-other" role="tabpanel" hidden>
+      <p>Every MCP client needs the same three facts: a Python 3.8+ <b>command</b>, the server path as <b>args</b>, and
+        optional <b>env</b>. Set up the container without registering anything, then print the entries with your paths filled in:</p>
+      <div class="code"><pre>python install/setup.py --client none      <span class="c"># container + server copy + skills</span>
+python install/setup.py --print-config     <span class="c"># entries for the tools below</span></pre><button class="copy">copy</button></div>
+      <p><b>Cursor, Windsurf, Gemini CLI, Cline, Claude Desktop</b>: the common <code>mcpServers</code> JSON:</p>
+      <div class="code"><pre>{
+  "mcpServers": {
+    "iic-osic-tools": {
+      "command": "python3",
+      "args": ["/home/&lt;you&gt;/.iic-osic-mcp/server/iic_osic_mcp.py"],
+      "env": { "IIC_PDK": "sky130A" }
+    }
+  }
+}</pre><button class="copy">copy</button></div>
+      <p><b>VS Code</b> (<code>.vscode/mcp.json</code>): a <code>servers</code> object with <code>"type": "stdio"</code>. <b>OpenAI Codex</b>:</p>
+      <div class="code"><pre>codex mcp add iic-osic-tools --env IIC_PDK=sky130A -- python3 ~/.iic-osic-mcp/server/iic_osic_mcp.py</pre><button class="copy">copy</button></div>
+      <p><b>Claude Code</b> plugin (server + skills): <code>/plugin marketplace add AuroralDiffraction/IIC-OSIC-MCP</code>, then
+        <code>/plugin install iic-osic-mcp@iic-osic-mcp</code>.</p>
+    </div>
+
+    <div class="panel" id="p-opts" role="tabpanel" hidden>
+      <p>Pass options after <code>bash -s --</code>, with <code>-SetupArgs</code> in PowerShell, or to <code>python install/setup.py</code> from a clone.</p>
+      <table class="opts">
+        <tr><td>--dry-run</td><td>show every step, change nothing</td></tr>
+        <tr><td>--pdk sky130A</td><td>default PDK for the container and the server</td></tr>
+        <tr><td>--tag 2026.11</td><td>pin the image version (default <code>latest</code>)</td></tr>
+        <tr><td>--designs PATH</td><td>host designs folder (default <code>~/eda/designs</code>)</td></tr>
+        <tr><td>--web-port / --vnc-port</td><td>change or disable (0) the noVNC and VNC ports</td></tr>
+        <tr><td>--no-container / --no-mcp / --no-skills</td><td>skip a stage</td></tr>
+        <tr><td>--deploy-kits</td><td>copy the analog and digital example kits into the container</td></tr>
+        <tr><td>--engine podman</td><td>use Podman instead of Docker</td></tr>
+        <tr><td>--print-config</td><td>print MCP entries for other AI tools</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="examples">
+  <div class="wrap">
+    <div class="kicker">Examples</div>
+    <h2>Designed, verified and written up by an AI agent</h2>
+    <p class="muted" style="max-width:72ch;margin-bottom:34px">Each design was taken through the whole flow inside the container.
+      The images are real tool output: KLayout renders, simulation waveforms and ngspice results.</p>
+
+    <div class="ex">
+      <div class="media two">
+        <figure><img src="uart_layout.jpg" alt="UART macro layout in sky130A, 213 by 224 micrometres"><figcaption>LibreLane layout, 213 × 224 µm</figcaption></figure>
+        <figure><img src="uart_wave.png" alt="UART transmit waveform from the RTL simulation"><figcaption>TX frame from the self-checking testbench</figcaption></figure>
+      </div>
+      <div>
+        <span class="badge d">DIGITAL · RTL → GDS</span>
+        <h3 style="font-size:1.4rem">UART controller, sky130A, 100 MHz</h3>
+        <p class="muted">16-bit baud divisor, 16-deep FIFOs, parity and stop-bit options. Hardened with LibreLane in seven
+          runs. In the last run a small RTL change gave 40× more slack than any flow setting had.</p>
+        <div class="stats">
+          <div class="stat"><b>+1.149 ns</b><span>setup slack, 9 corners</span></div>
+          <div class="stat"><b>0</b><span>DRC · LVS · antenna</span></div>
+          <div class="stat"><b>152/152</b><span>checks, RTL and gate level</span></div>
+        </div>
+        <div class="links">
+          <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/docs/examples/uart/uart_report.pdf" target="_blank" rel="noopener">Report (PDF) →</a>
+          <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/tree/main/docs/examples/uart" target="_blank" rel="noopener">Walkthrough →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex">
+      <div class="media"><figure><img src="tele_layout.jpg" alt="Telescopic-cascode fully differential OTA layout in sky130A"><figcaption>Scripted magic layout, 82.5 × 80.9 µm, DRC 0, LVS match</figcaption></figure></div>
+      <div>
+        <span class="badge a">ANALOG · SIZING → POST-LAYOUT</span>
+        <h3 style="font-size:1.4rem">Telescopic-cascode fully differential OTA with CMFB</h3>
+        <p class="muted">27 devices in sky130A. The agent sized it with gm/Id, tuned the bias over corners, laid it out with a
+          scripted router, and verified the RC-extracted netlist over 45 PVT corners and a 200-run Monte Carlo.</p>
+        <div class="stats">
+          <div class="stat"><b>82.9 dB</b><span>DC gain (RC)</span></div>
+          <div class="stat"><b>84.9 MHz</b><span>GBW, 2 pF per output</span></div>
+          <div class="stat"><b>80.2°</b><span>phase margin</span></div>
+        </div>
+        <div class="links">
+          <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/docs/examples/telescopic-ota/tele_ota_report.pdf" target="_blank" rel="noopener">Report (PDF) →</a>
+          <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/tree/main/docs/examples/telescopic-ota" target="_blank" rel="noopener">Walkthrough →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex">
+      <div class="media two">
+        <figure><img src="fc_layout.jpg" alt="Folded-cascode op amp layout in sky130A"><figcaption>Layout, 73.8 × 63.6 µm</figcaption></figure>
+        <figure><img src="fc_bode.png" alt="Open-loop Bode plot, schematic versus RC-extracted"><figcaption>Open loop: schematic vs RC-extracted</figcaption></figure>
+      </div>
+      <div>
+        <span class="badge a">ANALOG · SINGLE-ENDED</span>
+        <h3 style="font-size:1.4rem">Folded-cascode op amp</h3>
+        <p class="muted">20 devices with an on-chip bias network. Gain optimized over channel lengths, then laid out and verified.
+          It taught the flow to route supplies first: thin supply rails had cost 30 dB of CMRR.</p>
+        <div class="stats">
+          <div class="stat"><b>76.1 dB</b><span>DC gain (RC)</span></div>
+          <div class="stat"><b>48.6 MHz</b><span>GBW, 2 pF</span></div>
+          <div class="stat"><b>71.6°</b><span>phase margin</span></div>
+        </div>
+        <div class="links">
+          <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/docs/examples/folded-cascode-opamp/fc_opamp_report.pdf" target="_blank" rel="noopener">Report (PDF) →</a>
+          <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/tree/main/docs/examples/folded-cascode-opamp" target="_blank" rel="noopener">Details →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pdks">
+  <div class="wrap">
+    <div class="kicker">Open PDKs</div>
+    <h2>Six PDKs, one switch</h2>
+    <p class="muted">Every tool call can select its PDK. The simulation setup in the skill was tested on each analog PDK.</p>
+    <div class="pdks">
+      <div class="pdk"><b>sky130A</b><span>SkyWater 130 nm · analog, digital, mixed</span></div>
+      <div class="pdk"><b>gf180mcuD</b><span>GlobalFoundries 180 nm · 3.3–6 V headroom</span></div>
+      <div class="pdk"><b>ihp-sg13g2</b><span>IHP 130 nm SiGe BiCMOS · RF, HBTs</span></div>
+      <div class="pdk"><b>ihp-sg13cmos5l</b><span>IHP 130 nm CMOS, 5 metals</span></div>
+      <div class="pdk"><b>ics55</b><span>ICsprout 55 nm · digital, research tapeouts</span></div>
+      <div class="pdk"><b>asap7</b><span>7 nm FinFET · predictive, teaching</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    IIC-OSIC-MCP is MIT-licensed. IIC-OSIC-TOOLS (Apache-2.0) is developed by the
+    <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">Institute for Integrated Circuits, JKU Linz</a>
+    and is not redistributed by this project. ·
+    <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP" target="_blank" rel="noopener">Source on GitHub</a> ·
+    <a href="/" target="_top">Auroral Diffraction</a>
+  </div>
+</footer>
+
+<script>
+// tabs
+document.querySelectorAll('.tab').forEach(function (t) {
+  t.addEventListener('click', function () {
+    document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.hidden = p.id !== 'p-' + t.dataset.t; });
+  });
+});
+// copy buttons
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = b.previousElementSibling.innerText.replace(/\s+#.*$/gm, '');
+    var done = function () { b.textContent = 'copied'; setTimeout(function () { b.textContent = 'copy'; }, 1400); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    } else { fallback(text); done(); }
+  });
+});
+function fallback(text) {
+  var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+}
+</script>
+</body>
+</html>

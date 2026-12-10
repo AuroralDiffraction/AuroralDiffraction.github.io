@@ -23,6 +23,21 @@
 <section class="wrap home-content prose">{{ . }}</section>
 {{- end }}
 
+{{- $projects := partial "i18n/pages.html" (dict "sections" (slice "projects")) }}
+{{- with $projects }}
+{{- $featured := where . "Params.featured" true }}
+{{- if not $featured }}{{ $featured = . }}{{ end }}
+<section class="wrap home-section" aria-labelledby="projects-h">
+  <div class="section-head">
+    <h2 id="projects-h">{{ i18n "selectedProjects" }}</h2>
+    <a class="section-link" href="{{ partial "i18n/url.html" "/projects/" }}">{{ i18n "allProjects" }}</a>
+  </div>
+  <div class="project-grid">
+    {{- range first (site.Params.homeFeaturedProjects | default 4) (sort $featured "Weight") }}{{ partial "project-card.html" . }}{{ end }}
+  </div>
+</section>
+{{- end }}
+
 {{- $posts := partial "i18n/pages.html" (dict "sections" (slice "blog" "interactive")) }}
 <section class="wrap home-section" aria-labelledby="latest">
   <div class="section-head">
@@ -39,19 +54,4 @@
 </section>
 
 {{- if ne site.Params.homeLlama false }}{{ partial "llama-panel.html" . }}{{ end }}
-
-{{- $projects := partial "i18n/pages.html" (dict "sections" (slice "projects")) }}
-{{- with $projects }}
-{{- $featured := where . "Params.featured" true }}
-{{- if not $featured }}{{ $featured = . }}{{ end }}
-<section class="wrap home-section" aria-labelledby="projects-h">
-  <div class="section-head">
-    <h2 id="projects-h">{{ i18n "selectedProjects" }}</h2>
-    <a class="section-link" href="{{ partial "i18n/url.html" "/projects/" }}">{{ i18n "allProjects" }}</a>
-  </div>
-  <div class="project-grid">
-    {{- range first (site.Params.homeFeaturedProjects | default 4) (sort $featured "Weight") }}{{ partial "project-card.html" . }}{{ end }}
-  </div>
-</section>
-{{- end }}
 {{- end }}
