@@ -214,9 +214,9 @@ footer a{color:var(--muted)}
 
     <div class="panel" id="p-unix" role="tabpanel">
       <p><b>快速安装</b>（使用默认设置）：</p>
-      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.sh | bash</pre><button class="copy">复制</button></div>
-      <p><b>分步安装</b>：会询问镜像版本、设计文件夹、端口、默认 PDK、VNC 密码、客户端、技能和示例工具包。</p>
-      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.sh | bash -s -- --interactive</pre><button class="copy">复制</button></div>
+      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.sh | bash -s -- --lang zh</pre><button class="copy">复制</button></div>
+      <p><b>分步安装</b>：以中文逐项询问镜像版本、设计文件夹、端口、默认 PDK、VNC 密码、客户端、技能和示例工具包。</p>
+      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.sh | bash -s -- --interactive --lang zh</pre><button class="copy">复制</button></div>
       <ol class="steps">
         <li><b>重启你的 AI 应用</b>，让它启动 MCP 服务器。</li>
         <li>提问：<code>检查 IIC-OSIC-TOOLS 环境并列出所有 PDK。</code></li>
@@ -226,10 +226,10 @@ footer a{color:var(--muted)}
 
     <div class="panel" id="p-win" role="tabpanel" hidden>
       <p>在 PowerShell 中<b>快速安装</b>：</p>
-      <div class="code"><pre>irm https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.ps1 | iex</pre><button class="copy">复制</button></div>
+      <div class="code"><pre>$env:IIC_LANG='zh'; irm https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.ps1 | iex</pre><button class="copy">复制</button></div>
       <p><b>分步安装</b>：</p>
-      <div class="code"><pre>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.ps1))) -Interactive</pre><button class="copy">复制</button></div>
-      <p>如果没有 Docker Desktop，安装程序会提供运行 IIC-OSIC-TOOLS 官方安装程序（WSL2、Docker Desktop、git）。官方安装程序每一步都会先征求同意，可能需要重启。之后启动 Docker Desktop，再运行一次上面的命令即可。</p>
+      <div class="code"><pre>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/AuroralDiffraction/IIC-OSIC-MCP/main/install/install.ps1))) -Interactive -Lang zh</pre><button class="copy">复制</button></div>
+      <p>如果没有 Docker Desktop，安装程序会提供运行 IIC-OSIC-TOOLS 官方安装程序（WSL2、Docker Desktop、git）。官方安装程序每一步都会先征求同意（提示为英文），可能需要重启。之后启动 Docker Desktop，再运行一次上面的命令即可。</p>
     </div>
 
     <div class="panel" id="p-other" role="tabpanel" hidden>
@@ -264,6 +264,7 @@ python install/setup.py --print-config     <span class="c"># 输出下列工具�
         <tr><td>--deploy-kits</td><td>把模拟和数字示例工具包复制进容器</td></tr>
         <tr><td>--engine podman</td><td>用 Podman 代替 Docker</td></tr>
         <tr><td>--print-config</td><td>输出其他 AI 工具的 MCP 配置</td></tr>
+        <tr><td>--lang zh / en</td><td>安装提示的语言（默认：IIC_LANG 环境变量，其次是系统语言）</td></tr>
       </table>
     </div>
   </div>
