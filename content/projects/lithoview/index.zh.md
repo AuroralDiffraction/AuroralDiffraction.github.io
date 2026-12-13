@@ -34,7 +34,7 @@ GDSII 文件里只有掩模图形，没有器件。LithoView 把掩模与工艺�
 [IIC-OSIC-MCP 项目中的 UART](/zh/projects/iic-osic-mcp/)，使用开源的 SKY130 PDK 设计。页面大小约
 2.5 MB，需要支持 WebGL 的浏览器。
 
-{{< embed src="uart_top.html" size="l" width="wide" title="SKY130 UART 版图的交互式三维视图" caption="拖动旋转，右键拖动平移，滚轮缩放。按 **X** 显示剖面，按 **T** 切换半透明图层。查看器界面为英文。" >}}
+{{< embed src="uart_top.html" height="min(720px, 70vh)" width="wide" title="SKY130 UART 版图的交互式三维视图" caption="拖动旋转，右键拖动平移，滚轮缩放；手机上用双指平移和缩放。剖面和图层设置在 **Controls** 中。查看器界面为英文。" >}}
 
 ## 主要功能
 

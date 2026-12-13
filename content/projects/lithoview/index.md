@@ -33,7 +33,7 @@ This is a complete UART, about 270,000 shapes, exported by LithoView as one HTML
 [UART from the IIC-OSIC-MCP project](/projects/iic-osic-mcp/), built with the open-source SKY130 PDK.
 The page is a 2.5 MB download and needs a browser with WebGL.
 
-{{< embed src="uart_top.html" size="l" width="wide" title="Interactive 3D view of a SKY130 UART layout" caption="Drag to orbit, right-drag to pan, scroll to zoom. Press **X** for a cross section, **T** for translucent layers." >}}
+{{< embed src="uart_top.html" height="min(720px, 70vh)" width="wide" title="Interactive 3D view of a SKY130 UART layout" caption="Drag to orbit, right-drag to pan, scroll to zoom; on a phone, use two fingers to pan and zoom. Open **Controls** for cross sections and layers." >}}
 
 ## What it does
 

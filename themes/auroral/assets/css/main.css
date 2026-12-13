@@ -185,9 +185,10 @@ body:not(.is-home) .sky-veil { opacity: 1; }
 @media (max-width: 40rem) {
   .header-inner { flex-wrap: wrap; gap: 0 .5rem; padding-block: .4rem; }
   .brand-name { font-size: 1rem; }
-  .nav { order: 3; width: 100%; margin-inline: -.5rem; }
-  .nav ul { gap: 0; }
-  .nav a { padding: .4rem .7rem; font-size: .98rem; }
+  .nav { order: 3; width: calc(100% + 1rem); margin-inline: -.5rem; }
+  .nav ul { gap: 0; flex-wrap: wrap; }
+  /* Five items have to fit in one row on narrow phones, so text and padding follow the width. */
+  .nav a { padding: .4rem clamp(.2rem, 4vw - .6rem, .7rem); font-size: clamp(.8rem, 3.7vw, .98rem); }
 }
 
 /* ---------- Footer ---------- */
