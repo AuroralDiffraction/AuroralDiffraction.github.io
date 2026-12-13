@@ -189,7 +189,7 @@ footer a{color:var(--muted)}
     <div class="kicker">工作原理</div>
     <h2>三个部分，全部在你的电脑上</h2>
     <div class="flow">
-      <div class="node a"><h3>AI 助手</h3><p>Claude、Cursor、VS Code Copilot、Codex、Gemini CLI、Windsurf……任意 MCP 客户端，再加上技能。</p></div>
+      <div class="node a"><h3>AI 助手</h3><p>Claude、Cursor、VS Code Copilot、Codex、Gemini CLI、pi、omp、dsh……任意 MCP 客户端，再加上技能。</p></div>
       <div class="arrow"><b>→</b>stdio<br>MCP</div>
       <div class="node b"><h3>iic_osic_mcp.py</h3><p>只用 Python 标准库。找到容器并执行 <code>docker exec</code>，不在主机上做其他任何事。</p></div>
       <div class="arrow"><b>→</b>docker<br>exec</div>
@@ -260,6 +260,8 @@ python install/setup.py --print-config     <span class="c"># 输出下列工具�
         <tr><td>--tag 2026.11</td><td>固定镜像版本（默认 <code>latest</code>）</td></tr>
         <tr><td>--designs PATH</td><td>主机上的设计文件夹（默认 <code>~/eda/designs</code>）</td></tr>
         <tr><td>--web-port / --vnc-port</td><td>更改或关闭（设为 0）noVNC 和 VNC 端口</td></tr>
+        <tr><td>--client</td><td>要注册的 AI 工具：desktop、code（Claude）、pi、omp、dsh（默认：已安装的工具）</td></tr>
+        <tr><td>--skills-to</td><td>技能文件夹：agents（~/.agents/skills）、claude、pi、omp、dsh、codex</td></tr>
         <tr><td>--no-container / --no-mcp / --no-skills</td><td>跳过某个阶段</td></tr>
         <tr><td>--deploy-kits</td><td>把模拟和数字示例工具包复制进容器</td></tr>
         <tr><td>--engine podman</td><td>用 Podman 代替 Docker</td></tr>
