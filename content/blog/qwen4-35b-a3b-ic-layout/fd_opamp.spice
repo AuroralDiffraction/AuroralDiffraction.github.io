@@ -1,0 +1,45 @@
+.subckt fd_opamp vinp vinn voutp voutn vcm vdd GND
+IB vdd ibias DC 10u
+XB1 ibias ibias GND GND sg13_hv_nmos w=4u l=2u
+XB2 pb ibias GND GND sg13_hv_nmos w=8u l=8u m=2
+XB3 pb pb vdd vdd sg13_hv_pmos w=8u l=2u
+XB6 vbcp vbcp vdd vdd sg13_hv_pmos w=1.6u l=2u
+XB7 vbcp ibias GND GND sg13_hv_nmos w=4u l=2u
+XB8 vbcq vbcq vdd vdd sg13_hv_pmos w=0.5u l=4u
+XB9 vbcq ibias GND GND sg13_hv_nmos w=4u l=2u
+XBD vbs vbs tail vdd sg13_hv_pmos w=1u l=4u
+XBS vbs ibias GND GND sg13_hv_nmos w=1u l=8u
+XC1 ca voutp ta GND sg13_hv_nmos w=2u l=2u
+XC2 cb vcm ta GND sg13_hv_nmos w=2u l=2u
+XC3 ca voutn tb GND sg13_hv_nmos w=2u l=2u
+XC4 cb vcm tb GND sg13_hv_nmos w=2u l=2u
+XCT1 ta ibias GND GND sg13_hv_nmos w=8u l=4u
+XCT2 tb ibias GND GND sg13_hv_nmos w=8u l=4u
+XM1 d1 vinp tail vdd sg13_hv_pmos w=10u l=1u m=8
+XM10 nb pb vdd vdd sg13_hv_pmos w=8u l=2u m=2
+XM1C fa vbs d1 vdd sg13_hv_pmos w=10u l=0.5u m=4
+XM2 d2 vinn tail vdd sg13_hv_pmos w=10u l=1u m=8
+XM2C fb vbs d2 vdd sg13_hv_pmos w=10u l=0.5u m=4
+XM3 fa cmfbn GND GND sg13_hv_nmos w=4u l=2u m=6
+XM4 fb cmfbn GND GND sg13_hv_nmos w=4u l=2u m=6
+XM5 voutn gna fa GND sg13_hv_nmos w=4u l=1u m=2
+XM6 voutp gnb fb GND sg13_hv_nmos w=4u l=1u m=2
+XM7 voutn gpa na vdd sg13_hv_pmos w=10u l=1u m=2
+XM8 voutp gpb nb vdd sg13_hv_pmos w=10u l=1u m=2
+XM9 na pb vdd vdd sg13_hv_pmos w=8u l=2u m=2
+XND cmfbn cmfbn GND GND sg13_hv_nmos w=4u l=2u
+XPA ca ca vdd vdd sg13_hv_pmos w=8u l=2u
+XPB cb cb vdd vdd sg13_hv_pmos w=8u l=2u
+XPM qm ca vdd vdd sg13_hv_pmos w=8u l=2u
+XPMC cmfbn vbcq qm vdd sg13_hv_pmos w=8u l=1u
+XQA gpa na vdd vdd sg13_hv_pmos w=4u l=1u
+XQAL gpa ibias GND GND sg13_hv_nmos w=2u l=2u
+XQB gpb nb vdd vdd sg13_hv_pmos w=4u l=1u
+XQBL gpb ibias GND GND sg13_hv_nmos w=2u l=2u
+XRA gna fa GND GND sg13_hv_nmos w=2u l=1u
+XRAL gna pb vdd vdd sg13_hv_pmos w=4u l=2u
+XRB gnb fb GND GND sg13_hv_nmos w=2u l=1u
+XRBL gnb pb vdd vdd sg13_hv_pmos w=4u l=2u
+XT0 t0 pb vdd vdd sg13_hv_pmos w=8u l=2u m=8
+XT1 tail vbcp t0 vdd sg13_hv_pmos w=8u l=2u m=16
+.ends fd_opamp
