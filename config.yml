@@ -114,6 +114,10 @@ params:
   # Animated aurora + circuit background. Set to false to turn it off site-wide.
   background: true
 
+  # GoatCounter visitor statistics, and the visit count in the footer. Only used on the published
+  # site, not in local preview. Remove the line to turn both off.
+  goatcounter: "https://tanatonium.goatcounter.com"
+
   # Load KaTeX on every post. Leave false and set `math: true` in a post's front matter instead.
   math: false
 

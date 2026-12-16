@@ -196,6 +196,8 @@ body:not(.is-home) .sky-veil { opacity: 1; }
 .footer-inner { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; padding-block: 1.6rem; }
 .footer-inner a { color: var(--ink-soft); }
 .footer-links { display: flex; gap: 1.25rem; }
+.visit-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.visit-count::before { content: "\00b7"; margin-inline: .5em; }
 
 /* ---------- Buttons, chips, tags ---------- */
 .btn {

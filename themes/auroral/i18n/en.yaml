@@ -18,6 +18,7 @@ readIn: "Read in {{ .Language }}"
 tags: "Tags"
 rss: "RSS"
 builtWith: "Built with"
+visits: "visits"
 
 # Home page
 latestWriting: "Latest writing"

@@ -1,0 +1,19 @@
+{{- /* GoatCounter: counts the page view, then shows the site's total in the footer.
+       The total needs "Allow adding visitor counts on your website" in GoatCounter's settings;
+       until it is on (or if a blocker stops the request) the footer count stays hidden. */}}
+{{- $gc := strings.TrimSuffix "/" site.Params.goatcounter }}
+<script data-goatcounter="{{ $gc }}/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+  (function () {
+    var el = document.querySelector(".visit-count");
+    if (!el || !window.fetch) return;
+    fetch({{ printf "%s/counter/TOTAL.json" $gc }})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.count) return;
+        el.querySelector(".visit-count-n").textContent = d.count;
+        el.hidden = false;
+      })
+      .catch(function () {});
+  })();
+</script>
