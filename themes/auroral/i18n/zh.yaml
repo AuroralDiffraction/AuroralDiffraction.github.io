@@ -17,7 +17,6 @@ readIn: "阅读{{ .Language }}版本"
 tags: "标签"
 rss: "RSS"
 builtWith: "本站使用"
-visits: "次访问"
 
 # 首页
 latestWriting: "最新文章"

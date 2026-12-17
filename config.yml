@@ -64,6 +64,10 @@ enableGitInfo: false
 caches:
   images:
     dir: :cacheDir/images
+  # Files downloaded during the build (the Umami script): fetch again when older than a day.
+  getresource:
+    dir: :cacheDir/:project
+    maxAge: 24h
 
 minify:
   disableXML: true
@@ -114,9 +118,14 @@ params:
   # Animated aurora + circuit background. Set to false to turn it off site-wide.
   background: true
 
-  # GoatCounter visitor statistics, and the visit count in the footer. Only used on the published
-  # site, not in local preview. Remove the line to turn both off.
-  goatcounter: "https://tanatonium.goatcounter.com"
+  # Umami visitor statistics (https://cloud.umami.is). Only used on the published site, not in
+  # local preview. Remove the block to turn it off.
+  # The build downloads `script` and publishes a copy on this site, because ad blockers block the
+  # original address. `host` is where the copy sends the page views.
+  umami:
+    websiteId: "6c7cd3e0-6d06-4a1c-aef5-cc7399edd853"
+    script: "https://cloud.umami.is/script.js"
+    host: "https://gateway.umami.is"
 
   # Load KaTeX on every post. Leave false and set `math: true` in a post's front matter instead.
   math: false

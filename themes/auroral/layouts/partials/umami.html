@@ -1,0 +1,18 @@
+{{- /* Umami visitor statistics, set up under `params.umami` in config.yml.
+       The tracker is downloaded when the site is built and served from this site under a neutral
+       name, since ad blockers block the original address. If the download fails, the page loads
+       the original instead and the build log shows a warning. */}}
+{{- with site.Params.umami }}
+{{- $cfg := . }}
+{{- $src := .script }}
+{{- with try (resources.GetRemote .script) }}
+{{- if .Err }}
+{{- warnf "Umami script not downloaded, using %s directly: %s" $cfg.script .Err }}
+{{- else if not .Value }}
+{{- warnf "Umami script not found at %s, using that address directly" $cfg.script }}
+{{- else }}
+{{- $src = (resources.FromString "js/aurora-extra.js" .Value.Content | fingerprint).RelPermalink }}
+{{- end }}
+{{- end }}
+<script defer src="{{ $src }}" data-website-id="{{ .websiteId }}" data-host-url="{{ .host }}"></script>
+{{- end }}

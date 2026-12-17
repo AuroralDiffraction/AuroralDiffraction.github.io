@@ -5,6 +5,6 @@
 {{- $bg := resources.Get "js/background.js" | js.Build $opts | fingerprint }}
 <script src="{{ $bg.RelPermalink }}" defer></script>
 {{- end }}
-{{- if and hugo.IsProduction site.Params.goatcounter }}{{ partial "goatcounter.html" . }}{{ end }}
+{{- if and hugo.IsProduction site.Params.umami }}{{ partial "umami.html" . }}{{ end }}
 {{- if or .Params.math site.Params.math (.Store.Get "hasMath") }}{{ partial "math.html" . }}{{ end }}
 {{- if .Store.Get "hasMermaid" }}{{ partial "mermaid.html" . }}{{ end }}
