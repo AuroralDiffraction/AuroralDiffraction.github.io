@@ -1,0 +1,32 @@
+{{- /* Blockquotes, and Obsidian / GitHub callouts:
+
+     > [!note]                 > [!tip] Custom title        > [!warning]- Folded until clicked
+     > Text                    > Text                       > Text
+
+  Every Obsidian type works. They are drawn as the site's three callout styles:
+  note (note, info, abstract, summary, todo, question, example, quote),
+  tip (tip, hint, success, check, done, important),
+  warning (warning, caution, attention, danger, error, bug, failure, fail).
+  `+` or `-` after the type makes it fold open or closed. */ -}}
+{{- if eq .Type "alert" -}}
+  {{- $type := lower .AlertType -}}
+  {{- $style := "note" -}}
+  {{- if in (slice "tip" "hint" "success" "check" "done" "important") $type }}{{ $style = "tip" }}{{ end -}}
+  {{- if in (slice "warning" "caution" "attention" "danger" "error" "bug" "failure" "fail" "missing") $type }}{{ $style = "warning" }}{{ end -}}
+  {{- $title := .AlertTitle | default (i18n (printf "callout.%s" $type)) | default (humanize $type) -}}
+  {{- if .AlertSign }}
+<details class="callout callout-{{ $style }} callout-fold"{{ if eq .AlertSign "+" }} open{{ end }}>
+  <summary class="callout-title">{{ $title | safeHTML }}</summary>
+  {{ .Text }}
+</details>
+  {{- else }}
+<aside class="callout callout-{{ $style }}" role="note">
+  <p class="callout-title">{{ $title | safeHTML }}</p>
+  {{ .Text }}
+</aside>
+  {{- end }}
+{{- else }}
+<blockquote>
+  {{ .Text }}
+</blockquote>
+{{- end -}}

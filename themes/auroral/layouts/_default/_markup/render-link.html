@@ -1,3 +1,22 @@
-{{- $ext := or (hasPrefix .Destination "http://") (hasPrefix .Destination "https://") -}}
-<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} rel="noopener" target="_blank"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /* Links. A link to another Markdown file, as Obsidian writes them ([text](../other-post/index.md),
+       spaces as %20), goes to that page on the site, in the reader's language when translated.
+       A link to a missing .md file shows a warning when Hugo builds. */ -}}
+{{- $dest := .Destination -}}
+{{- $ext := or (hasPrefix $dest "http://") (hasPrefix $dest "https://") -}}
+{{- $href := $dest -}}
+{{- if and (not $ext) (not (findRE `^(#|[a-zA-Z][a-zA-Z0-9+.-]*:)` $dest)) -}}
+  {{- $u := urls.Parse $dest -}}
+  {{- if strings.HasSuffix (lower $u.Path) ".md" -}}
+    {{- $p := $u.Path -}}
+    {{- if not (hasPrefix $p "/") -}}{{- with .Page.File -}}{{- $p = path.Join "/" .Dir $p -}}{{- end -}}{{- end -}}
+    {{- $p = replaceRE `(\.[a-z]{2}(-[a-zA-Z]+)?)?\.md$` "" $p -}}
+    {{- $p = replaceRE `/(index|_index)$` "" $p -}}
+    {{- with site.GetPage (cond (eq $p "") "/" $p) -}}
+      {{- $href = .RelPermalink -}}{{- with $u.Fragment -}}{{- $href = printf "%s#%s" $href . -}}{{- end -}}
+    {{- else -}}
+      {{- warnf "link to %q in %s: no page found at %s" $dest $.Page.File.Path $p -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} rel="noopener" target="_blank"{{ end }}>{{ .Text | safeHTML }}</a>
 {{- /* keep on one line */ -}}

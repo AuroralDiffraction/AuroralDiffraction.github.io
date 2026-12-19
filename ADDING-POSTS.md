@@ -15,6 +15,8 @@ Interactive posts get a small violet **Interactive** label in lists.
 Links to other sites go on the **Resources** page ([section 4](#4-resources-links-to-other-sites)),
 your local model commands in a panel on the home page ([section 5](#5-local-model-setups-on-the-home-page)),
 and model test results in posts made by a script ([section 6](#6-model-test-posts)).
+To write in [Obsidian](https://obsidian.md) instead of a text editor, open `content/` as a vault
+([section 7](#7-editing-in-obsidian)).
 
 Every post can also have a Chinese version (or be written in Chinese only), see
 [Writing in two languages](#3-writing-in-two-languages).
@@ -539,6 +541,65 @@ Each card shows the prefill, decode and time, the SVG as a picture or the HTML s
 (sandboxed, so model-written code can't reach the site), the answer, a link to the thinking, and
 the settings with the full command. Details, options and requirements are in
 `tools/model-tests/README.md`.
+
+---
+
+## 7. Editing in Obsidian
+
+The `content/` folder is also an [Obsidian](https://obsidian.md) vault, set up for this site, so you
+can write and edit posts there instead of in a text editor.
+
+### Opening it the first time
+
+1. In Obsidian: **Open folder as vault** → choose `C:\projects\AuroralDiffraction.github.io\content`.
+2. Obsidian asks whether to trust the vault's plugins. Choose **Trust author and enable plugins**: this
+   turns on the vault's own *Hugo site* plugin (in `content/.obsidian/plugins/hugo-site/`, no
+   downloads).
+3. Optional: install Hugo (`winget install Hugo.Hugo`) and restart Obsidian, for the live preview.
+
+The settings travel with the repo (`content/.obsidian/`), so another computer gets the same setup.
+Window layout and open tabs stay local (`.gitignore`).
+
+### Writing
+
+All commands are in the command palette (**Ctrl+P**, type *Hugo*):
+
+| Command | What it does |
+|---|---|
+| **New blog post** (also the ＋ icon in the left ribbon) | Asks for a title and address, creates `blog/<address>/index.md` from `_templates/Blog post.md` and opens it. Choose 中文 to start with `index.zh.md`. |
+| **New interactive post** / **New project** | The same for `interactive/` and `projects/`. |
+| **Add translation of this note** | Copies `index.md` to `index.zh.md` (or back), sets `original:`, and opens it beside the original. |
+| **Insert 3D model (STL) from this folder** | Adds `{{< stl >}}` for an `.stl` file in the note's folder. |
+| **Insert HTML page from this folder** | Adds `{{< embed >}}` for an `.html` file in the note's folder. |
+| **Insert callout** | Adds a `> [!note]` box (around the selected text, if any). |
+| **Start preview server** / **Open this note on the preview site** | Runs `hugo server -D` in the repo and opens the current note in the browser; the page reloads each time you save. The status bar shows *Hugo ● preview* while it runs; click it to open the current note. **Stop preview server** ends it. |
+
+New pages start as drafts: untick **draft** in the note's properties to publish.
+
+What works the same in Obsidian and on the site:
+
+- **Front matter** is shown as Obsidian *properties* (title, date, draft, tags…).
+- **Images**: paste or drag them into a note. They are saved next to the note and published with
+  it. Names with spaces are fine.
+- **Links between notes**: type `[[`, pick the note, and Obsidian writes a normal Markdown link such
+  as `[text](../other-post/index.md)`. On the site it goes to that page (in the reader's language);
+  a link to a page that doesn't exist shows a warning when Hugo builds. Renaming or moving a note
+  updates the links to it.
+- **Callouts**: Obsidian's `> [!note]`, `> [!tip] Own title`, `> [!warning]-` (folded) appear as the
+  site's callout boxes. Any Obsidian callout type works; they are drawn as note, tip or warning.
+- **Maths** (`$…$`, `$$…$$`), **code**, **tables** and **Mermaid** diagrams.
+
+Things to know:
+
+- **Shortcodes** (`{{< stl >}}`, `{{< embed >}}`, `{{< specs >}}`…) show as plain text in Obsidian; use
+  the preview to see them.
+- **Use a folder per post** (`blog/my-post/index.md`) when it has images or files. The *New…*
+  commands always do this.
+- **Comments in front matter** (`# …`) are removed when you change a property in Obsidian's
+  property editor. Anything that matters belongs in the text or in this guide, not in YAML comments.
+- `_templates/` holds the templates for new notes; edit them to change what new posts start with.
+  Hugo ignores that folder (`ignoreFiles` in `config.yml`), and so does Obsidian's search.
+- `data/` (Resources links, model setups) is outside the vault; edit those files as before.
 
 ---
 

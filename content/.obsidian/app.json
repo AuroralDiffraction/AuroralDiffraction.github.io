@@ -1,0 +1,16 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "./",
+  "newFileLocation": "current",
+  "showUnsupportedFiles": true,
+  "strictLineBreaks": true,
+  "propertiesInDocument": "visible",
+  "readableLineLength": true,
+  "spellcheck": true,
+  "trashOption": "system",
+  "userIgnoreFilters": [
+    "_templates/"
+  ]
+}

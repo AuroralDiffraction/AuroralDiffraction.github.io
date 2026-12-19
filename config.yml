@@ -85,6 +85,12 @@ taxonomies:
 contentTypes:
   text/markdown: {}
 
+# The Obsidian vault in content/ keeps its note templates in content/_templates/ (see
+# ADDING-POSTS.md, "Editing in Obsidian"). They are not pages, so Hugo skips them.
+# (Hugo already skips folders starting with a dot, such as content/.obsidian/.)
+ignoreFiles:
+  - '[/\\]content[/\\]_templates[/\\]'
+
 # One menu for both languages. Names are translated in themes/auroral/i18n/ by identifier
 # (menu.blog, menu.about, ...); links go to the page in the reader's language when it exists.
 menu:

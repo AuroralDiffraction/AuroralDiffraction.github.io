@@ -1,0 +1,18 @@
+{
+  "types": {
+    "title": "text",
+    "description": "text",
+    "date": "date",
+    "draft": "checkbox",
+    "toc": "checkbox",
+    "math": "checkbox",
+    "tags": "tags",
+    "tech": "multitext",
+    "featured": "checkbox",
+    "fullpage": "checkbox",
+    "weight": "number",
+    "status": "text",
+    "original": "text",
+    "html": "text"
+  }
+}

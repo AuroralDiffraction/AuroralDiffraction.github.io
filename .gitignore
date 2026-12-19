@@ -1,3 +1,9 @@
 public/
 resources/_gen/
 .hugo_build.lock
+
+# Obsidian (the vault is content/): keep the shared settings, skip per-computer state
+content/.obsidian/workspace*.json
+content/.obsidian/cache
+content/.obsidian/plugins/*/data.json
+content/.trash/

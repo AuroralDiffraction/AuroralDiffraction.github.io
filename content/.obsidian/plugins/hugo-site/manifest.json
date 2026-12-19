@@ -1,0 +1,9 @@
+{
+  "id": "hugo-site",
+  "name": "Hugo site",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Helpers for writing the Auroral Diffraction Hugo site: new posts and projects, translations, shortcodes and a live preview.",
+  "author": "AuroralDiffraction",
+  "isDesktopOnly": false
+}

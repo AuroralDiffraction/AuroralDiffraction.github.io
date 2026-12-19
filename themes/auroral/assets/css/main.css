@@ -933,6 +933,11 @@ body:not(.is-home) .sky-veil { opacity: 1; }
 .callout-tip .callout-title { color: var(--violet); }
 .callout-warning { border-left-color: var(--copper); background: color-mix(in srgb, var(--copper) 9%, transparent); }
 .callout-warning .callout-title { color: var(--copper); }
+.callout-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .4rem; }
+.callout-fold > summary::-webkit-details-marker { display: none; }
+.callout-fold > summary::after { content: "▸"; margin-left: auto; transition: transform .2s; }
+.callout-fold[open] > summary::after { transform: rotate(90deg); }
+.callout-fold:not([open]) > summary { margin: 0; }
 
 /* specs shortcode */
 .specs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); margin-inline: 0; border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; background: var(--surface-2); font-family: var(--font-ui); }
