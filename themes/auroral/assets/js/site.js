@@ -195,7 +195,7 @@
   });
 
   // ----- {{< embed width="full" >}}: stretch to the window's width wherever the column sits -----
-  const fullEmbeds = document.querySelectorAll(".embed--full");
+  const fullEmbeds = document.querySelectorAll(".embed--full, .stl--full");
   if (fullEmbeds.length) {
     const place = () => fullEmbeds.forEach((el) => {
       el.style.marginLeft = "0px";

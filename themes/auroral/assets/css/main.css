@@ -357,12 +357,16 @@ body:not(.is-home) .sky-veil { opacity: 1; }
 }
 
 /* ---------- Projects ---------- */
+/* Every project card has the same shape: a 16:9 cover on top, then status, title, a summary of at
+   most three lines and the tools. Cards in a row share one height. `featured` only picks which
+   projects appear on the home page. */
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
   margin-top: 1.25rem;
 }
+@media (min-width: 64rem) { .project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .project {
   position: relative;
   display: flex;
@@ -374,30 +378,32 @@ body:not(.is-home) .sky-veil { opacity: 1; }
   backdrop-filter: blur(10px);
   overflow: hidden;
   box-shadow: var(--shadow);
-  transition: border-color .2s, transform .2s;
+  transition: border-color .2s, transform .2s, box-shadow .2s;
 }
-.project:hover { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
-.project.is-featured { grid-column: span 2; }
-@media (max-width: 44rem) { .project.is-featured { grid-column: auto; } }
-@media (min-width: 44rem) {
-  .project.is-featured { flex-direction: row; }
-  .project.is-featured .project-cover { flex: 1.1; aspect-ratio: auto; min-height: 15rem; border-bottom: 0; border-right: 1px solid var(--line); }
-  .project.is-featured .project-body { flex: 1; }
+.project:hover {
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow), 0 18px 40px -26px color-mix(in srgb, var(--green) 55%, transparent);
 }
-.project-cover { aspect-ratio: 16 / 9; background: var(--bg-deep); border-bottom: 1px solid var(--line); }
-.project-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.project:focus-within { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { .project, .project:hover { transform: none; } .project-cover img { transition: none; } }
+.project-cover { aspect-ratio: 16 / 9; flex: none; overflow: hidden; background: var(--bg-deep); border-bottom: 1px solid var(--line); }
+.project-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.project:hover .project-cover img { transform: scale(1.04); }
 .project-cover--plot { color: var(--muted); display: grid; }
 .project-cover--plot svg { width: 100%; height: 100%; }
 .plot-trace { stroke: var(--green); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--green) 60%, transparent)); }
 .project:nth-child(3n+2) .plot-trace { stroke: var(--violet); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--violet) 60%, transparent)); }
 .project:nth-child(3n+3) .plot-trace { stroke: var(--copper); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--copper) 50%, transparent)); }
-.project-body { display: flex; flex-direction: column; gap: .55rem; padding: 1.25rem 1.35rem 1.4rem; }
+.project-body { display: flex; flex-direction: column; flex: 1; gap: .55rem; padding: 1.2rem 1.35rem 1.35rem; }
 .project-title { font-size: var(--step-2); font-weight: 650; letter-spacing: -0.02em; }
 .project-title a { color: var(--ink); text-decoration: none; }
 .project-title a::after { content: ""; position: absolute; inset: 0; }
 .project-title a:hover { color: var(--green); }
-.project-summary { color: var(--ink-soft); font-family: var(--font-body); }
-.project .chips { margin-top: auto; padding-top: .4rem; }
+.project-summary { color: var(--ink-soft); font-family: var(--font-body); line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.project .chips { margin-top: auto; padding-top: .5rem; flex-wrap: nowrap; overflow: hidden; }
+.project .chips li { flex: none; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project .chips .chips-more { background: transparent; border: 1px dashed var(--line-strong); color: var(--muted); }
 .project-status { display: inline-flex; align-items: center; gap: .45rem; font-size: var(--step--1); color: var(--muted); font-weight: 500; }
 .project-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); }
 .project-status.status-in-progress::before, .project-status.status-active::before { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent); }
@@ -570,6 +576,55 @@ body:not(.is-home) .sky-veil { opacity: 1; }
 .post-body .embed--wide .embed-caption { padding-inline: clamp(1.25rem, 3.5vw, 3rem); }
 /* full: the window's width; site.js lines it up, this is the fallback for a centred column */
 .embed--full { position: relative; z-index: 3; width: calc(100vw - 2 * var(--gutter)); margin-left: calc(50% - 50vw + var(--gutter)); }
+
+/* ---------- {{< stl >}}: interactive 3D model ---------- */
+.prose .stl { margin: 2rem 0; }
+.stl-stage {
+  position: relative; overflow: hidden; touch-action: none;
+  border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow);
+  background: radial-gradient(120% 90% at 50% 15%, var(--surface-2), transparent 70%), var(--code-bg);
+}
+.stl-canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
+.stl-canvas:active { cursor: grabbing; }
+.stl-status {
+  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1.5rem;
+  text-align: center; color: var(--muted); font-family: var(--font-ui); font-size: var(--step--1); pointer-events: none;
+}
+.stl-status:empty { display: none; }
+.stl.is-error .stl-status { color: var(--red); }
+.stl-tools {
+  position: absolute; top: .6rem; right: .6rem; display: flex; gap: .3rem;
+  opacity: 0; transition: opacity .2s;
+}
+.stl.is-ready .stl-tools { opacity: .55; }
+.stl.is-ready .stl-stage:hover .stl-tools, .stl.is-ready .stl-tools:focus-within { opacity: 1; }
+@media (hover: none) { .stl.is-ready .stl-tools { opacity: 1; } }
+.stl-tools button {
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; cursor: pointer;
+  color: var(--ink-soft); background: var(--surface-solid); border: 1px solid var(--line-strong); border-radius: var(--radius-s);
+}
+.stl-tools button:hover { color: var(--green); border-color: var(--green); }
+.stl-tools button[aria-pressed="true"] { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+.stl-tools svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stl-caption {
+  display: flex; flex-direction: column; gap: .3rem; margin-top: .55rem;
+  color: var(--muted); font-family: var(--font-ui); font-size: var(--step--1); line-height: 1.45; text-align: left;
+}
+.prose .stl-caption { text-align: left; }
+.stl-caption-text { color: var(--ink-soft); }
+.stl-caption-text > p { margin: 0; }
+.stl-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; }
+.stl-info:empty { display: none; }
+.stl-info { font-variant-numeric: tabular-nums; }
+.stl-download { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.stl-download:hover { color: var(--green); }
+@media (max-width: 640px) { .stl-hint { display: none; } }
+.post-body .stl--wide { margin-inline: calc(-1 * clamp(1.25rem, 3.5vw, 3rem) + 1px); }
+.post-body .stl--wide .stl-caption { padding-inline: clamp(1.25rem, 3.5vw, 3rem); }
+.stl--full { position: relative; z-index: 3; width: calc(100vw - 2 * var(--gutter)); margin-left: calc(50% - 50vw + var(--gutter)); }
+.stl:fullscreen { display: flex; flex-direction: column; margin: 0; padding: 1rem; background: var(--bg); }
+.stl:fullscreen .stl-stage { flex: 1; height: auto !important; }
+
 
 /* ---------- Resources page ---------- */
 .resource-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: .5rem 0 1.5rem; }

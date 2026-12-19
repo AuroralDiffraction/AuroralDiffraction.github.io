@@ -148,7 +148,7 @@ Front matter fields (all optional except the title):
 title: "10-bit SAR ADC"
 description: "What it is in one or two sentences."
 status: "Taped out"        # In progress | Completed | Taped out | Archived
-featured: true             # shown on the home page, as a wide tile
+featured: true             # shown on the home page
 weight: 1                  # lower numbers come first
 tech: ["Cadence Virtuoso", "Spectre", "28 nm"]
 links:

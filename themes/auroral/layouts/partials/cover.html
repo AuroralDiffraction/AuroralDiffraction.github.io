@@ -1,4 +1,5 @@
-{{- with .Params.cover }}{{ with .image }}
+{{- /* cover.hidden: true keeps the picture for lists and link previews but leaves it off the page. */}}
+{{- with .Params.cover }}{{ if not .hidden }}{{ with .image }}
 {{- $src := . }}{{ with $.Resources.GetMatch . }}{{ $src = .RelPermalink }}{{ else }}{{ $src = $src | relURL }}{{ end }}
 <figure class="post-cover"><img src="{{ $src }}" alt="{{ $.Params.cover.alt }}">{{ with $.Params.cover.caption }}<figcaption>{{ . | markdownify }}</figcaption>{{ end }}</figure>
-{{- end }}{{ end }}
+{{- end }}{{ end }}{{ end }}

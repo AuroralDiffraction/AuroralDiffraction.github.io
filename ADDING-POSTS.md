@@ -10,6 +10,8 @@ The site has two places for writing:
 Both show up under *Latest writing* on the home page, in search, in the tag pages and in the RSS feed.
 Interactive posts get a small violet **Interactive** label in lists.
 
+3D models (STL files) can be shown in any post or project with the [`stl` shortcode](#2d-a-3d-model-stl-stl).
+
 Links to other sites go on the **Resources** page ([section 4](#4-resources-links-to-other-sites)),
 your local model commands in a panel on the home page ([section 5](#5-local-model-setups-on-the-home-page)),
 and model test results in posts made by a script ([section 6](#6-model-test-posts)).
@@ -264,6 +266,60 @@ file anywhere in `content/` is published unchanged at the matching address. For 
 `content/blog/scratch.html` would be reachable at `/blog/scratch.html`, but with no site header and
 no entry in any list. To have an HTML page listed and shown in the site, use the folder setup above,
 or `embed` it in a post.
+
+### 2d. A 3D model (STL): `stl`
+
+To show a 3D-printing model that readers can turn around, zoom into and download, put the `.stl`
+file in the post's (or project's) folder and use the `stl` shortcode where it should appear:
+
+```markdown
+{{< stl "cup-holder.stl" >}}
+```
+
+The model sits on a build plate (Z up, as in a slicer), spins slowly until the reader touches it,
+and follows the light/dark theme. Under it are the size in mm, the triangle count and a
+**Download STL** link. Buttons in the top right corner reset the view, start or stop the rotation,
+show or hide the edges, switch to wireframe and go full screen. More options:
+
+```markdown
+{{< stl src="cup-holder.stl" caption="Three-level cup holder" height="560" width="wide" >}}
+{{< stl src="/models/bracket.stl" color="#d79a5e" rotate="false" grid="false" download="false" >}}
+```
+
+| Option | Values |
+|---|---|
+| `src` (or the first value) | A file in the post's folder (`model.stl`), or a file under `static/` (`/models/x.stl` for `static/models/x.stl`). Binary and ASCII STL both work. |
+| `caption` | Text under the viewer; Markdown is allowed. |
+| `title` | The name screen readers announce (default: the caption, or the file name). |
+| `height` | `480` pixels by default; any number or CSS length such as `"70vh"`. |
+| `width` | `text` (default), `wide` (to the edges of the reading panel) or `full` (the whole window). |
+| `color` | Model colour, any CSS colour. Default: the site's green, lighter or darker with the theme. |
+| `rotate` | `false` keeps the model still instead of spinning. |
+| `edges` | `false` hides the outline of sharp edges. |
+| `grid` | `false` hides the build plate grid (a line every 1, 5, 10 or 50 mm, depending on the model's size). |
+| `download` | `false` hides the **Download STL** link. |
+
+The viewer uses three.js from jsDelivr, loaded only on pages that have an `stl` shortcode, and it
+only starts when the reader scrolls near it. Several models on one page are fine.
+
+**A project per model.** `content/projects/cup-holder-3-level/` is a working example: the STL, a
+`cover.jpg` for the project list and link previews, and `index.md` with the viewer. Its cover has
+`hidden: true`, which keeps the picture on the project card but leaves it off the page itself,
+where the 3D view is already shown:
+
+```yaml
+cover:
+  image: "cover.jpg"
+  alt: "Render of the three-level cup holder"
+  hidden: true
+```
+
+A good cover is a screenshot of the viewer itself (press the full-screen button first). Without a
+cover, the card draws a waveform from the title.
+
+**Keep files small.** GitHub refuses files over 100 MB and the reader downloads the whole STL.
+Most printable parts are 0.5–10 MB. For a very detailed model, export it from the CAD tool with a
+coarser tessellation, or reduce it in a mesh tool (e.g. Blender's *Decimate*) before adding it.
 
 ---
 

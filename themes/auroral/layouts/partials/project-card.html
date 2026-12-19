@@ -2,7 +2,7 @@
 {{- $cover := "" }}
 {{- with .Params.cover }}{{ with .image }}{{ $cover = . }}{{ end }}{{ end }}
 {{- if $cover }}{{ with $.Resources.GetMatch $cover }}{{ $cover = (.Fill "800x450 Center").RelPermalink }}{{ else }}{{ $cover = $cover | relURL }}{{ end }}{{ end }}
-<article class="project{{ if .Params.featured }} is-featured{{ end }}{{ if $cover }} has-cover{{ end }}">
+<article class="project{{ if $cover }} has-cover{{ end }}">
   {{- if $cover }}
   <div class="project-cover"><img src="{{ $cover }}" alt="{{ with .Params.cover.alt }}{{ . }}{{ end }}" loading="lazy" decoding="async"></div>
   {{- else }}
@@ -14,7 +14,8 @@
     <h3 class="project-title"><a href="{{ .RelPermalink }}"{{ if $foreign }} hreflang="{{ .Language.Locale }}" lang="{{ .Language.Locale }}"{{ end }}>{{ .Title }}</a>{{ partial "lang-badge.html" . }}{{ if .Draft }} <span class="badge">{{ i18n "badgeDraft" }}</span>{{ end }}</h3>
     {{- with .Description | default .Summary }}<p class="project-summary"{{ if $foreign }} lang="{{ $.Language.Locale }}"{{ end }}>{{ . | plainify | htmlUnescape | replaceRE `\s?\[@[^\[\]]+\]` "" | truncate 180 }}</p>{{ end }}
     {{- with .Params.tech }}
-    <ul class="chips" aria-label="{{ i18n "toolsAndTech" }}">{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+    {{- /* At most three tools on the card, on one line,, so every card stays the same size; the rest are on the page. */}}
+    <ul class="chips" aria-label="{{ i18n "toolsAndTech" }}">{{ range first 3 . }}<li>{{ . }}</li>{{ end }}{{ if gt (len .) 3 }}<li class="chips-more" title="{{ delimit (after 3 .) ", " }}">+{{ sub (len .) 3 }}</li>{{ end }}</ul>
     {{- end }}
   </div>
 </article>

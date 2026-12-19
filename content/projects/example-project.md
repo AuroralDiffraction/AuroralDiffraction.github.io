@@ -4,7 +4,7 @@ date: 2026-10-03
 draft: true                # only visible with `hugo server -D`; copy this file to start a real project
 description: "One or two sentences on what it is and why it's interesting."
 status: "In progress"      # In progress | Completed | Taped out | Archived (anything works)
-featured: true             # show it on the home page; featured projects get a wide tile
+featured: true             # show it on the home page
 weight: 1                  # lower numbers are listed first
 tech: ["Cadence Virtuoso", "Spectre", "65 nm CMOS"]
 links:

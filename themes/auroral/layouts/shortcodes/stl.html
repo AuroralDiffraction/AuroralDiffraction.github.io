@@ -1,0 +1,76 @@
+{{- /* Interactive 3D view of an STL file (a 3D-printing model) inside a post or project.
+
+  {{< stl "cup-holder.stl" >}}
+  {{< stl src="cup-holder.stl" caption="Three-level cup holder" height="560" width="wide" >}}
+  {{< stl src="/models/bracket.stl" color="#d79a5e" rotate="false" grid="false" >}}
+
+  src       the model: a file in the post's folder, or a path under static/ ("/models/x.stl").
+            Binary and ASCII STL both work.
+  caption   text under the viewer (Markdown allowed)
+  title     what screen readers announce (default: the caption, or the file name)
+  height    viewer height: 480 (pixels, the default) or any CSS length ("70vh")
+  width     text (default) · wide (to the edges of the reading panel) · full (whole window)
+  color     model colour, any CSS colour (default: the site's green, following light/dark)
+  rotate    true (default) spins the model slowly until the reader touches it; false keeps it still
+  edges     true (default) outlines sharp edges; false hides them
+  grid      true (default) draws a build plate with a line every 1/5/10/50 mm; false hides it
+  download  true (default) shows a Download STL link; false hides it
+
+  The three.js import map is added in head.html and the script in scripts.html, on pages that
+  use this shortcode only. */ -}}
+{{- $p := . }}
+{{- $get := dict }}
+{{- if .IsNamedParams }}{{ $get = .Params }}{{ else }}{{ with .Get 0 }}{{ $get = dict "src" . }}{{ end }}{{ end }}
+{{- $src := $get.src | default "" }}
+{{- if not $src }}{{ errorf "stl: no model given at %s. Use {{< stl \"model.stl\" >}} or {{< stl src=\"model.stl\" >}}." .Position }}{{ end }}
+
+{{- $url := "" }}
+{{- $bytes := 0 }}
+{{- with .Page.Resources.Get $src }}
+  {{- $url = .RelPermalink }}{{ $bytes = len .Content }}
+{{- else }}
+  {{- $url = $src | relURL }}
+  {{- $file := path.Join "static" $src }}
+  {{- if fileExists $file }}{{ $bytes = (os.Stat $file).Size }}
+  {{- else }}{{ warnf "stl: %q is neither in the post's folder nor under static/ (%s)" $src .Position }}{{ end }}
+{{- end }}
+
+{{- $height := string ($get.height | default "480") }}
+{{- if findRE `^\d+$` $height }}{{ $height = printf "%spx" $height }}{{ end }}
+{{- $width := $get.width | default "text" | lower }}
+{{- if not (in (slice "text" "wide" "full") $width) }}{{ warnf "stl: unknown width %q at %s (use text, wide or full)" $width .Position }}{{ $width = "text" }}{{ end }}
+{{- $caption := $get.caption | default "" }}
+{{- $title := $get.title | default ($caption | plainify) | default (path.Base $src) }}
+{{- $rotate := ne (string ($get.rotate | default "true")) "false" }}
+{{- $edges := ne (string ($get.edges | default "true")) "false" }}
+{{- $grid := ne (string ($get.grid | default "true")) "false" }}
+{{- $download := ne (string ($get.download | default "true")) "false" }}
+
+<figure class="stl stl--{{ $width }}"
+  data-src="{{ $url }}"
+  data-label="{{ i18n "stlLabel" (dict "Title" $title) }}"
+  data-rotate="{{ $rotate }}" data-edges="{{ $edges }}" data-grid="{{ $grid }}"
+  {{- with $get.color }} data-color="{{ . }}"{{ end }}
+  data-msg-loading="{{ i18n "stlLoading" }}" data-msg-error="{{ i18n "stlError" }}"
+  data-msg-no-webgl="{{ i18n "stlNoWebgl" }}" data-msg-triangles="{{ i18n "stlTriangles" }}">
+  <div class="stl-stage" style="height: {{ $height | safeCSS }}">
+    <p class="stl-status" aria-live="polite"></p>
+    <div class="stl-tools" role="toolbar" aria-label="{{ i18n "stlTools" }}">
+      <button type="button" data-act="reset" title="{{ i18n "stlReset" }}" aria-label="{{ i18n "stlReset" }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      <button type="button" data-act="rotate" title="{{ i18n "stlRotate" }}" aria-label="{{ i18n "stlRotate" }}"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v18"/><path d="m17 6 2 2-2 2"/></svg></button>
+      <button type="button" data-act="edges" title="{{ i18n "stlEdges" }}" aria-label="{{ i18n "stlEdges" }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></button>
+      <button type="button" data-act="wire" title="{{ i18n "stlWire" }}" aria-label="{{ i18n "stlWire" }}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z"/><path d="M3 21 21 3M3 12l9-9M12 21l9-9"/></svg></button>
+      <button type="button" data-act="full" title="{{ i18n "stlFullscreen" }}" aria-label="{{ i18n "stlFullscreen" }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </div>
+  <figcaption class="stl-caption">
+    {{- with $caption }}<span class="stl-caption-text">{{ . | $p.Page.RenderString }}</span>{{ end }}
+    <span class="stl-meta">
+      <span class="stl-info"></span>
+      <span class="stl-hint">{{ i18n "stlHint" }}</span>
+      {{- if $download }}<a class="stl-download" href="{{ $url }}" download>{{ i18n "stlDownload" }}{{ with $bytes }} <span class="stl-size">({{ lang.FormatNumber 1 (div (float .) 1048576) }} MB)</span>{{ end }}</a>{{ end }}
+    </span>
+  </figcaption>
+  <noscript><p class="stl-status">{{ i18n "stlNoScript" }}</p></noscript>
+</figure>
+{{- /* */ -}}

@@ -30,6 +30,11 @@
   })();
 </script>
 
+{{- /* three.js for the {{< stl >}} viewer. The import map must come before any module script. */}}
+{{- if .HasShortcode "stl" }}
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+{{- end }}
+
 {{- with site.Params.favicon }}
 <link rel="icon" href="{{ .ico | relURL }}">
 <link rel="icon" type="image/png" sizes="16x16" href="{{ .png16 | relURL }}">
