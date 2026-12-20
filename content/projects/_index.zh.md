@@ -1,4 +1,4 @@
 ---
-title: "项目"
-description: "我设计或制作的芯片、电路板和工具。"
+title: 项目
+description: 我的项目：芯片、电路板，工具等等
 ---

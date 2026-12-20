@@ -1,4 +1,4 @@
 ---
-title: "Projects"
-description: "Chips, boards and tools I've designed or built."
+title: Projects
+description: "My projects: chips, boards, tools I've designed or built."
 ---
