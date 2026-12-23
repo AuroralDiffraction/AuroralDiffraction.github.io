@@ -1,0 +1,316 @@
+# Razavi-style IC schematic stencil - FreeCAD macro. All units mm.
+# Edit the parameters, run the macro, and it builds a new document.
+from math import sin, cos, pi, radians, atan2, hypot, sqrt
+
+W, H = 108.0, 208.0      # plate size (Traveler's Notebook regular insert is 110 x 210)
+LAYER = 0.2              # print layer height; the heights below are multiples of it
+T = 4*LAYER              # plate thickness
+CORNER = 8.0             # corner radius (must be larger than RUN)
+LIFT, RUN = 2*LAYER, 5.0     # underside slants up by LIFT over the outer RUN
+SLOT = 1.0               # slot width (pen tip clearance)
+WEB = 1.0                # width of the bridges that hold closed shapes
+MARGIN = 7.0             # slots stay this far from the plate edge
+LEFT = 11.0              # wider margin on the ruler side
+RULER_CM = 19            # ruler length; it fits between the rounded corners
+ENGRAVE = LAYER          # ruler depth into the top face (one layer)
+TICK = 0.45              # engraved line width
+RECESS = LAYER           # underside of the symbol area is raised off the paper by this much
+RIM, RIM_LEFT = 1.0, 4.0 # flat contact rim just inside the slanted edge
+FOOT_D = 2.5             # small feet that carry the raised area
+FOOT_CLEAR = 1.3         # least distance from a foot to any slot
+FOOT_REACH = 13.0        # aim for no point further than this from support
+FOOT_SPACING = 11.0      # feet are never closer together than this
+
+# ---- symbols: centrelines only; every line becomes a slot SLOT wide ----
+# L polyline | A arc (cx,cy,r,deg0,deg1) | F filled polygon | C filled disc
+# 2-terminal parts are 10 long; transistors are 10 tall with the gate/base 10 out.
+def L(*p): return ('L', list(p))
+def A(x, y, r, a, b): return ('A', x, y, r, a, b)
+def F(*p): return ('F', list(p))
+def C(x, y, r): return ('C', x, y, r)
+def head(x, y, deg, l=1.6, h=0.7):          # arrowhead, tip at x,y
+    c, s = cos(radians(deg)), sin(radians(deg))
+    return F((x, y), (x-l*c-h*s, y-l*s+h*c), (x-l*c+h*s, y-l*s-h*c))
+def xf(prims, fx=1, rot=0):                 # mirror in x (fx=-1), then rotate
+    c, s = cos(radians(rot)), sin(radians(rot))
+    def P(p): return (fx*p[0]*c-p[1]*s, fx*p[0]*s+p[1]*c)
+    o = []
+    for q in prims:
+        if q[0] in 'LF': o.append((q[0], [P(p) for p in q[1]]))
+        else:
+            x, y = P((q[1], q[2]))
+            if q[0] == 'C': o.append(('C', x, y, q[3]))
+            else:
+                a, b = (q[4], q[5]) if fx > 0 else (180-q[5], 180-q[4])
+                o.append(('A', x, y, q[3], a+rot, b+rot))
+    return o
+def bridged(p, q, t=0.5):                   # straight side with one bridge at fraction t
+    d = hypot(q[0]-p[0], q[1]-p[1]); g = (WEB+SLOT)/2/d
+    m = lambda k: (p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k)
+    return [L(p, m(t-g)), L(m(t+g), q)]
+def plus(x, y, a=0.9): return [L((x-a, y), (x+a, y)), L((x, y-a), (x, y+a))]
+def minus(x, y, a=0.9): return [L((x-a, y), (x+a, y))]
+
+mos = [L((-10, 0), (-5.5, 0)), L((-5.5, -2), (-5.5, 2)), L((-3.5, -3), (-3.5, 3)),
+       L((-3.5, 2), (0, 2), (0, 5)), L((-3.5, -2), (0, -2), (0, -5))]
+nmos = mos + [head(-0.5, -2, 0)]
+pmos = mos + [head(-2.9, 2, 180)]
+bjt = [L((-10, 0), (-3.5, 0)), L((-3.5, -2.8), (-3.5, 2.8)),
+       L((-3.5, 1), (0, 3), (0, 5)), L((-3.5, -1), (0, -3), (0, -5))]
+_a = atan2(-2, 3.5)*180/pi
+npn = bjt + [head(-0.35, -2.8, _a)]
+pnp = bjt + [head(-2.7, 1.457, 180-_a)]
+z = [(0, 5), (0, 3.3)]
+for i in range(6): z.append((1.4 if i % 2 == 0 else -1.4, 3.3-1.1*(i+0.5)))
+res = [L(*(z+[(0, -3.3), (0, -5)]))]
+cap = [L((0, 5), (0, 1)), L((-2.5, 1), (2.5, 1)), L((-2.5, -1), (2.5, -1)), L((0, -1), (0, -5))]
+ind = [L((0, 5), (0, 4)), L((0, -4), (0, -5))] + [A(0, y, 1.0, -90, 90) for y in (3, 1, -1, -3)]
+diode = [L((0, 5), (0, 1.5)), F((-1.8, 1.5), (1.8, 1.5), (0, -1.5)), L((-1.8, -1.5), (1.8, -1.5)), L((0, -1.5), (0, -5))]
+switch = [L((0, 5), (0, 2)), L((2, 1.6), (0, -2), (0, -5))]
+g = (WEB+SLOT)/2/3.0*180/pi
+isrc = [L((0, 5), (0, 3)), L((0, -5), (0, -3)), A(0, 0, 3, g, 180-g), A(0, 0, 3, 180+g, 360-g),
+        L((0, 1), (0, 0)), head(0, -1.2, -90, 1.5)]
+vsrc = [L((0, 5), (0, 3)), L((0, -5), (0, -3)), C(0, 0, 3)] + plus(5.2, 2.5) + minus(5.2, -2.5)
+gnd = [L((0, 0), (0, -2)), L((-2.5, -2), (2.5, -2)), L((-1.5, -3.8), (1.5, -3.8)), L((-0.4, -5.6), (0.4, -5.6))]
+vdd = [L((0, -5), (0, 0)), L((-2.5, 0), (2.5, 0))]
+def tri(): return bridged((0, -7), (0, 7)) + bridged((0, 7), (10.5, 0), .5) + bridged((10.5, 0), (0, -7), .5)
+opamp = tri() + [L((-2.5, y), (0, y)) for y in (2.5, -2.5)] + [L((10.5, 0), (12.5, 0))] + minus(2.8, 2.2, 0.8) + plus(2.8, -2.2, 0.8)
+def tri2():                                 # slanted bridges sit between the outputs and the tip
+    return bridged((0, -7), (0, 7)) + bridged((0, 7), (10.5, 0), .82) + bridged((10.5, 0), (0, -7), .18)
+fdamp = tri2() + [L((-2.5, y), (0, y)) for y in (2.5, -2.5)] + [L((6.75, y), (12.5, y)) for y in (2.5, -2.5)] + plus(2.8, 2.2, 0.8) + minus(2.8, -2.2, 0.8)
+inv = [L((0, 0), (1.5, 0)), F((1.5, -3), (1.5, 3), (6.7, 0)), C(7.5, 0, 0.8), L((8.3, 0), (10, 0))]
+nand = [L((-2.5, 2.5), (0, 2.5)), L((-2.5, -2.5), (0, -2.5)), F((0, -4), (4, -4), (4, 4), (0, 4)), C(4, 0, 4),
+        C(8.8, 0, 0.8), L((9.6, 0), (12.5, 0))]
+def bow(x0, n=12): return [(x0+1.5*(1-(y/4)**2), y) for y in [4-8*i/n for i in range(n+1)]]
+def orbody(n=12):
+    top = [(8.0*k/n, 4*(1-(k/n)**2.2)) for k in range(n+1)]
+    return F(*(top + [(x, -y) for x, y in top[-2::-1]] + bow(0)[::-1][1:-1]))
+nor = [L((-2.5, y), (0.9, y)) for y in (2.5, -2.5)] + [orbody(), C(8.8, 0, 0.8), L((9.6, 0), (12.5, 0))]
+xor = [L((-5, y), (-1.29, y)) for y in (2.5, -2.5)] + [L(*bow(-2.2)), orbody(), L((8, 0), (12.5, 0))]
+term = [L((5, 0), (0.8, 0)), C(0, 0, 0.8)]
+arrow = [L((0, 0), (8.5, 0)), head(10, 0, 0, 1.8, 0.8)]
+crossover = [L((-5, 2.5), (-2.5, 2.5), (2.5, -2.5), (5, -2.5)), L((-5, -2.5), (-2.5, -2.5), (2.5, 2.5), (5, 2.5))]
+block = [F((0, 0), (15, 0), (15, 10), (0, 10))]
+def mv(prims, dx, dy=0):
+    return [(q[0], [(x+dx, y+dy) for x, y in q[1]]) if q[0] in 'LF' else (q[0], q[1]+dx, q[2]+dy)+tuple(q[3:]) for q in prims]
+ring2 = [A(0, 0, 3, g, 180-g), A(0, 0, 3, 180+g, 360-g)]
+mixer = ring2 + [L((-0.85, -0.85), (0.85, 0.85)), L((-0.85, 0.85), (0.85, -0.85))]
+adder = ring2 + plus(0, 0, 1.2)
+buf = [L((0, 0), (1.5, 0)), F((1.5, -3), (1.5, 3), (6.7, 0)), L((6.7, 0), (10, 0))]
+diffpair = nmos + mv(xf(nmos, -1), 10) + [L((0, -5), (10, -5)), L((5, -5), (5, -7.5))]
+def mirror(m, s):                           # diode-connected on the left, bridged at the top/bottom
+    return xf(m, -1) + mv(m, 20) + [L((0, 5*s), (3, 5*s)), L((5, 5*s), (8, 5*s), (8, 0))]
+# extra RF / passive symbols
+antenna = [L((0, -5), (0, 5)), L((-2.5, 5), (0, 1.5), (2.5, 5))]
+crystal = [L((0, 5), (0, 2.6)), L((-2, 2.6), (2, 2.6)), F((-2, -0.6), (2, -0.6), (2, 0.6), (-2, 0.6)), L((-2, -2.6), (2, -2.6)), L((0, -2.6), (0, -5))]
+_coil = [L((-5, 5), (-2, 5), (-2, 4)), L((-2, -4), (-2, -5), (-5, -5))] + [A(-2, y, 1.0, -90, 90) for y in (3, 1, -1, -3)]
+transformer = _coil + xf(_coil, -1)
+
+# timing diagrams: 5 high, 10 per clock period, so every piece lines up with the clock
+def wave(bits, bit, lead=2.5, h=5.0):       # square waveform from a bit list, starting low
+    p = [(0, 0), (lead, 0)]; x = lead; v = 0
+    for b in bits:
+        if b*h != p[-1][1]: p.append((x, b*h))
+        x += bit
+        if p[-1][1] == b*h and len(p) > 2 and p[-2][1] == b*h: p[-1] = (x, b*h)
+        else: p.append((x, b*h))
+    return [L(*p)]
+clock = wave([1, 0]*6, 5)
+data = wave([1, 0, 1, 1, 0, 0], 10)         # changes on the rising clock edges
+rise = [L((0, 0), (5, 0), (5, 5), (10, 5))]
+fall = [L((0, 5), (5, 5), (5, 0), (10, 0))]
+pulse = [L((0, 0), (2.5, 0), (2.5, 5), (7.5, 5), (7.5, 0), (10, 0))]
+slope = [L((0, 0), (2.5, 0), (7.5, 5), (10, 5))]
+def bus(n): return [F((0, 2.5), (1.25, 0), (n-1.25, 0), (n, 2.5), (n-1.25, 5), (1.25, 5))]
+delay = [L((-6, 0), (-1.6, 0)), head(0, 0, 0), L((0, -2.5), (0, 2.5)), L((5, -2.5), (5, 2.5)), head(5, 0, 180), L((6.6, 0), (11, 0))]
+span = [L((1.6, 0), (8.4, 0)), head(0, 0, 180), head(10, 0, 0)]
+def dashed(n): return [L((0, 3.5*k), (0, 3.5*k+1.5)) for k in range(int((n+2)/3.5))]
+
+# x-y plot: axes with a tick every 5, and three curves nested inside
+def axes(w, h):
+    o = [L((0, h-1.8), (0, 0), (w-1.8, 0)), head(0, h, 90, 1.8, 0.8), head(w, 0, 0, 1.8, 0.8)]
+    o += [L((x, 0), (x, -1.2)) for x in range(5, int(w)-4, 5)]
+    return o + [L((0, y), (-1.2, y)) for y in range(5, int(h)-4, 5)]
+bode = [L((0, 0), (11, 0), (31, -20))]
+settle = [L(*[(18*k/14.0, 10*(1-2.718282**(-4.0*k/14))) for k in range(15)])]
+sine = [L(*[(20*k/24.0, 3.5*sin(2*pi*k/24)) for k in range(25)])]
+line = [L((0, 0), (60, 0))]
+
+ROWS = [   # top to bottom; each row is spread evenly across the plate
+ [('NMOS_L', nmos), ('NMOS_R', xf(nmos, -1)), ('PMOS_L', pmos), ('PMOS_R', xf(pmos, -1)), ('NPN_L', npn), ('NPN_R', xf(npn, -1))],
+ [('PNP_L', pnp), ('PNP_R', xf(pnp, -1)), ('Resistor_V', res), ('Capacitor_V', cap), ('Inductor_V', ind), ('Diode', diode), ('Switch', switch)],
+ [('Isource_Down', isrc), ('Isource_Up', xf(isrc, 1, 180)), ('Vsource', vsrc), ('Ground', gnd), ('VDD', vdd), ('Resistor_H', xf(res, 1, 90)), ('Capacitor_H', xf(cap, 1, 90))],
+ [('OpAmp', opamp), ('OpAmp_Differential', fdamp), ('Inverter', inv), ('Block', block), ('Inductor_H', xf(ind, 1, 90))],
+ [('NAND', nand), ('NOR', nor), ('XOR', xor), ('Crossover', crossover), ('Circle', [C(0, 0, 3)])],
+ [('DiffPair', diffpair), ('Mirror_NMOS', mirror(nmos, 1)), ('Mirror_PMOS', mirror(pmos, -1))],
+ [('Buffer', buf), ('Mixer', mixer), ('Adder', adder), ('Isource_Right', xf(isrc, 1, 90)), ('Vsource_H', xf(vsrc[:3], 1, 90)), ('Ground_Side', xf(gnd, 1, 90))],
+ [('Arrow_Right', arrow), ('Arrow_Left', xf(arrow, -1)), ('Arrow_Down', xf(arrow, 1, -90)), ('Arrow_Up', xf(arrow, 1, 90)), ('Terminal_L', term), ('Terminal_R', xf(term, -1)), ('Dot', [C(0, 0, 0.3)]), ('Plus', plus(0, 0)), ('Minus', minus(0, 0))],
+]
+ROW_GAP = 5.5
+
+def bbox(prims):
+    xs, ys = [], []; h = SLOT/2
+    for q in prims:
+        if q[0] in 'LF': pts = q[1]; r = h
+        elif q[0] == 'C': pts = [(q[1], q[2])]; r = q[3]+h
+        else: pts = [(q[1]+q[3]*cos(radians(q[4]+(q[5]-q[4])*k/36)), q[2]+q[3]*sin(radians(q[4]+(q[5]-q[4])*k/36))) for k in range(37)]; r = h
+        for x, y in pts: xs += [x-r, x+r]; ys += [y-r, y+r]
+    return min(xs), min(ys), max(xs), max(ys)
+
+def layout():                               # -> [(name, prims, x, y)], origin at plate corner
+    out = []; y = H-MARGIN
+    for row in ROWS:
+        bb = [bbox(p) for _, p in row]; h = max(b[3]-b[1] for b in bb)
+        gap = (W-LEFT-MARGIN-sum(b[2]-b[0] for b in bb))/(len(row)-1); x = LEFT
+        for (n, p), b in zip(row, bb):
+            out.append((n, p, x-b[0], y-h/2-(b[1]+b[3])/2)); x += b[2]-b[0]+gap
+        y -= h+ROW_GAP
+    x = LEFT+SLOT/2
+    out += [('Clock', clock, x, 62.5), ('Data', data, x, 53.5),
+            ('Edge_Rise', rise, 77.5, 62.5), ('Edge_Fall', fall, 90.5, 62.5),
+            ('Pulse', pulse, 77.5, 53.5), ('Edge_Sloped', slope, 90.5, 53.5),
+            ('Axes', axes(45, 35), x+1.2, 14.2), ('Curve_Lowpass', bode, x+4.7, 43), ('Curve_Settling', settle, x+4.7, 18),
+            ('Curve_Sine', sine, x+23.5, 43),
+            ('Bus_20', bus(20), 63.5, 43.5), ('Bus_10', bus(10), 86.6, 43.5),
+            ('Delay', delay, 69.5, 35.5), ('Span', span, 85, 35.5),
+            ('Dashed', dashed(37), 100.5, 12.5),
+            ('Transformer', transformer, 68.5, 22), ('Crystal', crystal, 81, 22), ('Antenna', antenna, 91.5, 22),
+            ('Line_60', line, x, MARGIN+SLOT/2)]
+    return out
+
+# ---- ruler: engraved on the left edge; turn the stencil clockwise to read it ----
+GLYPH = {'0': [[(0, 0), (1.5, 0), (1.5, 2.6), (0, 2.6), (0, 0)]], '1': [[(0.2, 2.0), (0.8, 2.6), (0.8, 0)]],
+ '2': [[(0, 2.6), (1.5, 2.6), (1.5, 1.3), (0, 1.3), (0, 0), (1.5, 0)]], '3': [[(0, 2.6), (1.5, 2.6), (1.5, 0), (0, 0)], [(0.3, 1.3), (1.5, 1.3)]],
+ '4': [[(0, 2.6), (0, 1.1), (1.5, 1.1)], [(1.5, 2.6), (1.5, 0)]], '5': [[(1.5, 2.6), (0, 2.6), (0, 1.4), (1.5, 1.4), (1.5, 0), (0, 0)]],
+ '6': [[(1.5, 2.6), (0, 2.6), (0, 0), (1.5, 0), (1.5, 1.4), (0, 1.4)]], '7': [[(0, 2.6), (1.5, 2.6), (0.6, 0)]],
+ '8': [[(0, 0), (1.5, 0), (1.5, 2.6), (0, 2.6), (0, 0)], [(0, 1.3), (1.5, 1.3)]], '9': [[(0, 0), (1.5, 0), (1.5, 2.6), (0, 2.6), (0, 1.2), (1.5, 1.2)]],
+ 'c': [[(1.3, 1.7), (0, 1.7), (0, 0), (1.3, 0)]], 'm': [[(0, 0), (0, 1.7), (2.2, 1.7), (2.2, 0)], [(1.1, 1.7), (1.1, 0)]]}
+def ruler():                                # -> (tick rectangles, digit strokes), plate coordinates
+    y0 = (H-10*RULER_CM)/2; ticks, text = [], []
+    for i in range(10*RULER_CM+1):          # ticks stop 0.6 short of the edge so the pen can't catch
+        x = 5.2 if i % 10 == 0 else 3.9 if i % 5 == 0 else 2.8; y = y0+i; t = TICK/2
+        ticks.append([(0.6, y-t), (x, y-t), (x, y+t), (0.6, y+t)])
+    for lab, y in [(str(k), y0+10*k) for k in range(RULER_CM+1)]+[('cm', y0+5)]:
+        adv = [2.2 if c != '1' else 1.7 for c in lab]; wid = sum(adv)-0.7; u = -wid/2
+        if lab == 'cm': u = -2.1
+        for c, a in zip(lab, adv):          # text runs up the plate, tops towards the edge
+            text += [[(8.7-py, y+u+px) for px, py in g] for g in GLYPH[c]]; u += a
+    return ticks, text
+
+# ---- feet: placed automatically in the gaps between symbols ----
+def recess_box(): return RUN+RIM_LEFT, RUN+RIM, W-RUN-RIM, H-RUN-RIM
+def slot_distance():                        # -> function giving distance from x,y to the nearest slot wall
+    segs, discs, polys = [], [], []
+    for _, prims, X, Y in layout():
+        for q in prims:
+            if q[0] in 'LF': pts = [(a+X, b+Y) for a, b in q[1]]
+            elif q[0] == 'A': pts = [(X+q[1]+q[3]*cos(radians(q[4]+(q[5]-q[4])*k/24)), Y+q[2]+q[3]*sin(radians(q[4]+(q[5]-q[4])*k/24))) for k in range(25)]
+            else: discs.append((X+q[1], Y+q[2], q[3])); continue
+            if q[0] == 'F': pts = pts+pts[:1]; polys.append(pts)
+            segs += list(zip(pts, pts[1:]))
+    def dist(x, y):
+        m = min(hypot(x-a, y-b)-r for a, b, r in discs)
+        for (a, b), (c, d) in segs:
+            u, v = c-a, d-b; n = u*u+v*v
+            t = max(0, min(1, ((x-a)*u+(y-b)*v)/n)) if n else 0
+            m = min(m, hypot(x-a-t*u, y-b-t*v))
+        for p in polys:
+            if sum((b > y) != (d > y) and x < (c-a)*(y-b)/(d-b)+a for (a, b), (c, d) in zip(p, p[1:])) % 2: m = 0
+        return m-SLOT/2
+    return dist
+def feet():
+    x0, y0, x1, y1 = recess_box(); dist = slot_distance(); out = []
+    grid = [(x0+i, y0+j) for i in range(1, int(x1-x0)) for j in range(1, int(y1-y0))]
+    ok = [p for p in grid if dist(*p) >= FOOT_CLEAR+FOOT_D/2 and min(p[0]-x0, x1-p[0], p[1]-y0, y1-p[1]) > 4]
+    gap = {p: min(p[0]-x0, x1-p[0], p[1]-y0, y1-p[1]) for p in grid}
+    while ok:
+        far = max(gap, key=gap.get)
+        if gap[far] <= FOOT_REACH: break
+        # of the free spots near the worst point, take the one that relieves the most area
+        near = [p for p in ok if hypot(p[0]-far[0], p[1]-far[1]) <= FOOT_REACH]
+        if not near: gap[far] = 0; continue
+        f = max(near, key=lambda p: sum(1 for g, d in gap.items() if d > FOOT_REACH and hypot(g[0]-p[0], g[1]-p[1]) <= FOOT_REACH))
+        out.append(f)
+        ok = [p for p in ok if hypot(p[0]-f[0], p[1]-f[1]) >= FOOT_SPACING]
+        for g in gap: gap[g] = min(gap[g], hypot(g[0]-f[0], g[1]-f[1]))
+    return out
+
+# ---- FreeCAD build ----
+def build(docname='RazaviStencil_v4'):
+    import FreeCAD as App, Part
+    V = App.Vector; h = SLOT/2; up = V(0, 0, 1)
+    disc = lambda x, y, r: Part.Face(Part.Wire(Part.makeCircle(r, V(x, y, 0))))
+    def poly(p): return Part.Face(Part.makePolygon([V(a, b, 0) for a, b in p]+[V(p[0][0], p[0][1], 0)]))
+    def stroke(pts, closed=False, h=h):
+        o = [disc(x, y, h) for x, y in pts]
+        for p, q in zip(pts, pts[1:]+(pts[:1] if closed else [])):
+            if p == q: continue
+            d = hypot(q[0]-p[0], q[1]-p[1]); nx, ny = -(q[1]-p[1])/d*h, (q[0]-p[0])/d*h
+            o.append(poly([(p[0]+nx, p[1]+ny), (p[0]-nx, p[1]-ny), (q[0]-nx, q[1]-ny), (q[0]+nx, q[1]+ny)]))
+        return o
+    def faces(q):
+        if q[0] == 'L': return stroke(q[1])
+        if q[0] == 'F': return [poly(q[1])]+stroke(q[1], True)
+        if q[0] == 'C': return [disc(q[1], q[2], q[3]+h)]
+        _, x, y, r, a, b = q; c = V(x, y, 0)
+        at = lambda R, t: V(x+R*cos(radians(t)), y+R*sin(radians(t)), 0)
+        w = Part.Wire(Part.__sortEdges__([Part.makeCircle(r+h, c, up, a, b), Part.makeLine(at(r+h, b), at(r-h, b)),
+                      Part.makeCircle(r-h, c, up, a, b), Part.makeLine(at(r-h, a), at(r+h, a))]))
+        return [Part.Face(w)]+[disc(at(r, t).x, at(r, t).y, h) for t in (a, b)]
+    doc = App.newDocument(docname)
+    box = doc.addObject('Part::Box', 'Blank'); box.Length, box.Width, box.Height = W, H, T
+    doc.recompute()
+    fil = doc.addObject('Part::Fillet', 'RoundedBlank'); fil.Base = box
+    fil.Edges = [(i+1, CORNER, CORNER) for i, e in enumerate(box.Shape.Edges) if abs(e.BoundBox.ZLength-T) < 1e-6]
+    doc.recompute()
+    def slant(d1, d2):
+        ch.Edges = [(i+1, d1, d2) for i, e in enumerate(fil.Shape.Edges) if e.BoundBox.ZMax < 1e-6]; doc.recompute()
+    ch = doc.addObject('Part::Chamfer', 'SlantedPlate'); ch.Base = fil; slant(LIFT, RUN)
+    foot = max([f.BoundBox.XLength for f in ch.Shape.Faces if f.BoundBox.ZMax < 1e-6] or [0])
+    if abs(foot-(W-2*RUN)) > 1e-3: slant(RUN, LIFT)      # face order decides which leg is which
+    grp = doc.addObject('App::DocumentObjectGroup', 'Symbols'); objs = []
+    for n, prims, x, y in layout():
+        groups = []                         # fuse each separate opening on its own -> one clean face each
+        for q in prims:
+            new = faces(q)
+            hit = [k for k in groups if any(f.distToShape(e)[0] < 1e-7 for f in new for e in k)]
+            groups = [k for k in groups if not any(k is j for j in hit)]+[sum(hit, [])+new]
+        done = [(k[0].multiFuse(k[1:]) if len(k) > 1 else k[0]).removeSplitter().Faces for k in groups]
+        s = Part.makeCompound([f for k in done for f in k])
+        o = doc.addObject('Part::Feature', n); o.Shape = s; o.Placement.Base = V(x, y, -1)
+        grp.addObject(o); objs.append(o)
+    comp = doc.addObject('Part::Compound', 'AllSymbols'); comp.Links = objs
+    ex = doc.addObject('Part::Extrusion', 'SymbolCutters'); ex.Base = comp
+    ex.DirMode = 'Custom'; ex.Dir = up; ex.LengthFwd = T+2; ex.Solid = True
+    ticks, text = ruler(); eng = [poly(t) for t in ticks]
+    for p in text:
+        fs = stroke(p, h=TICK/2); eng += fs[0].multiFuse(fs[1:]).removeSplitter().Faces
+    ro = doc.addObject('Part::Feature', 'Ruler'); ro.Shape = Part.makeCompound(eng); ro.Placement.Base = V(0, 0, T-ENGRAVE)
+    rx = doc.addObject('Part::Extrusion', 'RulerCutter'); rx.Base = ro
+    rx.DirMode = 'Custom'; rx.Dir = up; rx.LengthFwd = ENGRAVE+1; rx.Solid = True
+    x0, y0, x1, y1 = recess_box(); q = 2.0   # raised area: rounded rectangle with the feet left standing
+    area = poly([(x0+q, y0), (x1-q, y0), (x1-q, y1), (x0+q, y1)])
+    area = area.multiFuse([poly([(x0, y0+q), (x1, y0+q), (x1, y1-q), (x0, y1-q)])]+[disc(a, b, q) for a in (x0+q, x1-q) for b in (y0+q, y1-q)]).removeSplitter()
+    area = area.cut(Part.makeCompound([disc(a, b, FOOT_D/2) for a, b in feet()]))
+    ra = doc.addObject('Part::Feature', 'RaisedArea'); ra.Shape = area; ra.Placement.Base = V(0, 0, -1)
+    rc = doc.addObject('Part::Extrusion', 'RecessCutter'); rc.Base = ra
+    rc.DirMode = 'Custom'; rc.Dir = up; rc.LengthFwd = RECESS+1; rc.Solid = True
+    c0 = doc.addObject('Part::Cut', 'RecessedPlate'); c0.Base = ch; c0.Tool = rc
+    c1 = doc.addObject('Part::Cut', 'SlottedPlate'); c1.Base = c0; c1.Tool = ex
+    cut = doc.addObject('Part::Cut', 'Stencil'); cut.Base = c1; cut.Tool = rx
+    # two-colour split: the single layer under the ruler is its own body
+    def slab(name, z0, z1):
+        b = doc.addObject('Part::Box', name); b.Length, b.Width, b.Height = W+2, H+2, z1-z0; b.Placement.Base = V(-1, -1, z0); return b
+    zc = T-ENGRAVE
+    num = doc.addObject('Part::Common', 'Color2_NumberLayer'); num.Base = cut; num.Tool = slab('NumberSlab', zc-LAYER, zc)
+    face = doc.addObject('Part::Common', 'Color1_Face'); face.Base = cut; face.Tool = slab('FaceSlab', zc, T+1)
+    back = doc.addObject('Part::Common', 'Color1_Back'); back.Base = cut; back.Tool = slab('BackSlab', -1, zc-LAYER)
+    doc.recompute()
+    if App.GuiUp:
+        for o in doc.Objects:
+            if o.ViewObject and o not in (cut, grp): o.ViewObject.Visibility = False
+        cut.ViewObject.ShapeColor = (0.95, 0.62, 0.15); cut.ViewObject.Visibility = True
+    return doc
+
+if __name__ == '__main__':
+    build()
