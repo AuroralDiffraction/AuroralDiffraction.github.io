@@ -3,8 +3,8 @@
        included from the other language, labelled with their language. */}}
 {{- range partial "i18n/pages.html" (dict "sections" (slice "blog" "interactive" "projects")) }}
 {{- $text := .Plain }}
-{{- /* Interactive posts: search the text of the embedded HTML page too. */}}
-{{- if eq .Section "interactive" }}{{ with .Resources.GetMatch (.Params.html | default "*.html") }}
+{{- /* Interactive posts and full-page projects: search the text of the HTML page too. */}}
+{{- if or (eq .Section "interactive") (partial "interactive/is-full.html" .) }}{{ with .Resources.GetMatch (.Params.html | default "*.html") }}
 {{- $body := .Content | replaceRE `(?is)<(script|style)\b.*?</(script|style)>|<!doctype[^>]*>` " " | plainify | replaceRE `\s+` " " }}
 {{- $text = printf "%s %s" $text $body }}
 {{- end }}{{ end }}

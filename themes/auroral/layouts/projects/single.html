@@ -1,4 +1,17 @@
+{{- /* With `fullpage: true` and `html: "page.html"` in the front matter, the project page is that HTML
+       page (kept in the project's folder), edge to edge under the site header. The HTML file keeps
+       its own address too. Otherwise: the normal project layout. */ -}}
 {{- define "main" }}
+{{- if partial "interactive/is-full.html" . }}
+{{- $html := .Params.html | default "*.html" }}
+{{- with .Resources.GetMatch $html }}
+<article class="project-page interactive-full">
+  {{ partial "html-frame.html" (dict "src" .RelPermalink "title" $.Title "class" "interactive-frame is-full") }}
+</article>
+{{- else }}
+{{- errorf "Project %q has fullpage: true but no HTML page next to its index.md (looked for %q)." .File.Path $html }}
+{{- end }}
+{{- else }}
 {{- $content := partial "content.html" . }}
 {{- $toc := trim (string (partial "toc.html" (dict "page" . "content" $content))) " \n\t" }}
 <article class="post project-page{{ if $toc }} has-toc{{ end }}">
@@ -24,4 +37,5 @@
     <div class="post-body prose">{{ $content }}</div>
   </div>
 </article>
+{{- end }}
 {{- end }}

@@ -219,6 +219,11 @@ mode, under the title and tags that follow the page). Leave it empty for none.
 - **Background.** Full page, the page's own background fills the window, so give `body` a
   background colour (dark and light) rather than leaving it transparent.
 
+**A project page made from an HTML page.** Projects can do this too: put the HTML page in the
+project's folder and set `html: "page.html"` and `fullpage: true` in `index.md`. The project page then
+shows that page full page, and the HTML file also keeps its own address. `content/projects/iic-osic-mcp/`
+works this way: edit `page.html` (English) or `page-zh.html` (Chinese) and both addresses change.
+
 ### 2c. An HTML page inside a Markdown post: `embed`
 
 To show a complete HTML page (a small simulator, a chart, a calculator) in the middle of a normal

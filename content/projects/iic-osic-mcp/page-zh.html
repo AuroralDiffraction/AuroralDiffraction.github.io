@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<script>if (window.self !== window.top) document.documentElement.classList.add("framed");</script>
 <style>
 :root{
   --bg:#090c1c; --bg2:#121834; --panel:#141b38; --panel2:#1a2246; --line:#27305a;
@@ -45,6 +46,8 @@ code,kbd{font-family:var(--mono);font-size:.88em}
 .lang a,.lang b{padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .lang b{color:var(--text);background:var(--panel)}
 .lang a:hover{text-decoration:none;border-color:var(--cyan);color:var(--text)}
+/* shown inside the project page: the site header has the language switch */
+.framed .lang{display:none}
 /* hero */
 .hero{padding:64px 0 24px}
 .hero h1{font-size:clamp(2.6rem,7vw,4.6rem);font-weight:800;letter-spacing:-.03em;margin-bottom:.15em}
@@ -172,10 +175,10 @@ footer a{color:var(--muted)}
     <p class="muted" style="max-width:72ch">IIC-OSIC-MCP 把任何支持 Model Context Protocol（MCP）的 AI 工具连接到你本机上的 IIC-OSIC-TOOLS
       容器。智能体编写 RTL 和原理图并进行仿真，完成版图和验证，查看曲线和版图，并撰写结果报告。所有操作都在你的容器中运行，设计文件保留在你自己的文件夹里。</p>
     <div class="grid3">
-      <div class="card"><div class="ic">01 · MCP 服务器</div><h3>命令、后台任务和图像</h3>
-        <p>十个工具：运行命令（每次调用可切换 PDK）、启动并轮询长任务（LibreLane、工艺角扫描）、读写文件、查看曲线和版图渲染、显示图形界面。只有一个 Python 文件，无需安装任何包。在主机上只会执行 <code>docker exec</code>。</p></div>
+      <div class="card"><div class="ic">01 · MCP 服务器</div><h3>26 个工具，其中 16 个是原生 EDA 工具</h3>
+        <p>直接调用工具完成仿真、检查、提取、比对、渲染和 RTL 到 GDS 的实现，其余工作使用 shell、后台任务、文件和图像工具。只用 Python 标准库，无需安装任何包。在主机上只会执行 <code>docker ps</code>、<code>inspect</code> 和 <code>exec</code>。</p></div>
       <div class="card"><div class="ic">02 · 智能体技能</div><h3>不只是访问权限，还有经验</h3>
-        <p>通用技能涵盖 PDK 选择、在每个 PDK 上测试过的模型引用方式，以及模拟和数字流程要点。两个示例技能提供经过调试的工具包脚本，覆盖完整的模拟和数字流程。</p></div>
+        <p>通用技能涵盖原生工具的用法、PDK 选择、模型引用方式、模拟和数字流程要点，以及附有检查清单的模拟版图指南。两个示例技能提供经过调试的工具包脚本，覆盖完整的模拟和数字流程。</p></div>
       <div class="card"><div class="ic">03 · 完整示例</div><h3>一直做到签核</h3>
         <p>一个从 RTL 实现到无错误 GDS 的 UART，以及两个从 gm/Id 尺寸设计做到 RC 寄生提取后验证的 OTA。每个示例都附有智能体撰写的 IEEE 格式报告。</p></div>
     </div>
@@ -191,7 +194,7 @@ footer a{color:var(--muted)}
     <div class="flow">
       <div class="node a"><h3>AI 助手</h3><p>Claude、Cursor、VS Code Copilot、Codex、Gemini CLI、pi、omp、dsh……任意 MCP 客户端，再加上技能。</p></div>
       <div class="arrow"><b>→</b>stdio<br>MCP</div>
-      <div class="node b"><h3>iic_osic_mcp.py</h3><p>只用 Python 标准库。找到容器并执行 <code>docker exec</code>，不在主机上做其他任何事。</p></div>
+      <div class="node b"><h3>iic_osic_mcp.py</h3><p>只用 Python 标准库。找到容器，把驱动 EDA 工具的小型辅助脚本复制进去，并返回解析后的结果。</p></div>
       <div class="arrow"><b>→</b>docker<br>exec</div>
       <div class="node c"><h3>IIC-OSIC-TOOLS</h3><p><code>/foss/designs</code> = 你的设计文件夹，<code>/foss/pdks</code> = 开源 PDK。</p>
         <div class="tools"><span>xschem</span><span>ngspice</span><span>Xyce</span><span>magic</span><span>KLayout</span><span>netgen</span><span>Yosys</span><span>Verilator</span><span>cocotb</span><span>LibreLane</span><span>OpenROAD</span></div></div>
@@ -199,11 +202,40 @@ footer a{color:var(--muted)}
   </div>
 </section>
 
+<section id="tools">
+  <div class="wrap">
+    <div class="kicker">原生 EDA 工具 · 3.0 新增</div>
+    <h2>智能体直接调用 EDA 工具</h2>
+    <p class="muted" style="max-width:72ch">3.0 版新增 16 个原生工具，智能体不必再为每个程序编写包装脚本。每个工具都在容器中以批处理方式运行，返回解析后的摘要，需要时附带图片。所有工具都可以指定 PDK，耗时较长的任务可以在后台运行。</p>
+    <div class="grid3">
+      <div class="card"><div class="ic">原理图</div><h3>网表与图纸</h3>
+        <p>用 xschem 生成 SPICE、Verilog 或 LVS 网表，并把原理图导出为 PNG、SVG 或 PDF。</p>
+        <div class="tools"><span>xschem_netlist</span><span>xschem_export</span></div></div>
+      <div class="card"><div class="ic">仿真</div><h3>测量结果与曲线</h3>
+        <p>返回 ngspice 的每个 <code>.meas</code> 结果和错误，并从 raw、VCD 或 CSV 文件绘制曲线。</p>
+        <div class="tools"><span>ngspice_run</span><span>plot_waveforms</span></div></div>
+      <div class="card"><div class="ic">版图</div><h3>渲染与 DRC</h3>
+        <p>按 PDK 图层颜色渲染版图；用 magic 或 PDK 的 KLayout 规则文件检查，按规则列出违例及位置。</p>
+        <div class="tools"><span>layout_render</span><span>layout_info</span><span>magic_drc</span><span>klayout_drc</span></div></div>
+      <div class="card"><div class="ic">验证</div><h3>LVS 与寄生参数</h3>
+        <p>给出 LVS 是否一致及不匹配处的上下文，支持 C 或 RC 提取，并检查匹配网络的对称性。</p>
+        <div class="tools"><span>magic_extract</span><span>netgen_lvs</span><span>parasitic_report</span></div></div>
+      <div class="card"><div class="ic">RTL</div><h3>Lint、仿真与综合</h3>
+        <p>Verilator lint，Icarus 仿真（RTL 或门级）并给出通过/失败结论，以及 Yosys 的面积和单元统计。</p>
+        <div class="tools"><span>verilog_lint</span><span>verilog_sim</span><span>yosys_synth</span></div></div>
+      <div class="card"><div class="ic">RTL → GDS</div><h3>LibreLane 运行与报告</h3>
+        <p>流程以后台任务运行，报告涵盖各工艺角的时序裕量、天线、DRC、LVS 和 XOR。</p>
+        <div class="tools"><span>librelane_run</span><span>librelane_report</span></div></div>
+    </div>
+    <p class="note"><b>其他工作</b>由十个 shell 和文件工具完成：运行命令和长任务、读写文件、查看图像、打开图形界面。<a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/README.zh-CN.md#mcp-服务器" target="_blank" rel="noopener">查看全部 26 个工具 →</a></p>
+  </div>
+</section>
+
 <section id="install">
   <div class="wrap">
     <div class="kicker">安装</div>
     <h2>一行命令，或分步安装</h2>
-    <p class="muted" style="max-width:72ch">安装程序会检查 Python 和 Docker（如果没有 Docker，会提供运行 IIC-OSIC-TOOLS 官方的依赖安装程序），然后拉取并启动容器，向它找到的 Claude 应用注册 MCP 服务器，安装技能并运行自检。需要 Docker 或 Podman、约 20 GB 磁盘空间以及 Python 3.8+。</p>
+    <p class="muted" style="max-width:72ch">安装程序会检查 Python 和 Docker（如果没有 Docker，会提供运行 IIC-OSIC-TOOLS 官方的依赖安装程序），然后拉取并启动容器，向它找到的受支持 AI 工具注册 MCP 服务器，安装技能并运行自检。需要 Docker 或 Podman、约 20 GB 磁盘空间以及 Python 3.8+。</p>
 
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-t="unix">Linux / macOS</button>

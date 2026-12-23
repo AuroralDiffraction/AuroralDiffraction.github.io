@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<script>if (window.self !== window.top) document.documentElement.classList.add("framed");</script>
 <style>
 :root{
   --bg:#090c1c; --bg2:#121834; --panel:#141b38; --panel2:#1a2246; --line:#27305a;
@@ -45,6 +46,8 @@ code,kbd{font-family:var(--mono);font-size:.88em}
 .lang a,.lang b{padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .lang b{color:var(--text);background:var(--panel)}
 .lang a:hover{text-decoration:none;border-color:var(--cyan);color:var(--text)}
+/* shown inside the project page: the site header has the language switch */
+.framed .lang{display:none}
 /* hero */
 .hero{padding:64px 0 24px}
 .hero h1{font-size:clamp(2.6rem,7vw,4.6rem);font-weight:800;letter-spacing:-.03em;margin-bottom:.15em}
@@ -173,12 +176,12 @@ footer a{color:var(--muted)}
       IIC-OSIC-TOOLS container on your own machine. The agent writes RTL and schematics, simulates them, runs layout and
       verification, looks at plots and layouts, and writes up the results. Everything runs in your container, and your designs stay in your own folder.</p>
     <div class="grid3">
-      <div class="card"><div class="ic">01 · MCP SERVER</div><h3>Shell, jobs and images</h3>
-        <p>Ten tools: run commands with a per-call PDK switch, start and poll long jobs (LibreLane, corner sweeps),
-          read and write files, view plots and layout renders, show GUIs. One Python file, no packages. On the host it only ever runs <code>docker exec</code>.</p></div>
+      <div class="card"><div class="ic">01 · MCP SERVER</div><h3>26 tools, 16 of them native EDA</h3>
+        <p>Simulate, check, extract, compare, render and harden with direct tool calls, plus shell, background jobs, files and
+          images for the rest. Standard-library Python, no packages. On the host it only runs <code>docker ps</code>, <code>inspect</code> and <code>exec</code>.</p></div>
       <div class="card"><div class="ic">02 · AGENT SKILLS</div><h3>Know-how, not just access</h3>
-        <p>A generic skill covers PDK selection, model includes tested on every PDK, and analog and digital flow recipes.
-          Two example skills add debugged kit scripts for complete analog and digital flows.</p></div>
+        <p>A generic skill covers the native tools, PDK selection, model includes, analog and digital flow recipes, and an
+          analog layout guide with a review checklist. Two example skills add debugged kit scripts for complete analog and digital flows.</p></div>
       <div class="card"><div class="ic">03 · WORKED EXAMPLES</div><h3>Taken to sign-off</h3>
         <p>A UART hardened from RTL to a clean GDS, and two OTAs taken from gm/Id sizing to RC-extracted verification.
           Each came with an IEEE-style report written by the agent.</p></div>
@@ -196,11 +199,40 @@ footer a{color:var(--muted)}
     <div class="flow">
       <div class="node a"><h3>AI assistant</h3><p>Claude, Cursor, VS Code Copilot, Codex, Gemini CLI, pi, omp, dsh… any MCP client, plus the skills.</p></div>
       <div class="arrow"><b>→</b>stdio<br>MCP</div>
-      <div class="node b"><h3>iic_osic_mcp.py</h3><p>Standard-library Python. Finds the container and runs <code>docker exec</code>: nothing else on the host.</p></div>
+      <div class="node b"><h3>iic_osic_mcp.py</h3><p>Standard-library Python. Finds the container, copies in a small helper that drives the EDA tools, and returns parsed results.</p></div>
       <div class="arrow"><b>→</b>docker<br>exec</div>
       <div class="node c"><h3>IIC-OSIC-TOOLS</h3><p><code>/foss/designs</code> = your designs folder, <code>/foss/pdks</code> = open PDKs.</p>
         <div class="tools"><span>xschem</span><span>ngspice</span><span>Xyce</span><span>magic</span><span>KLayout</span><span>netgen</span><span>Yosys</span><span>Verilator</span><span>cocotb</span><span>LibreLane</span><span>OpenROAD</span></div></div>
     </div>
+  </div>
+</section>
+
+<section id="tools">
+  <div class="wrap">
+    <div class="kicker">Native EDA tools · new in 3.0</div>
+    <h2>The agent calls the EDA tools directly</h2>
+    <p class="muted" style="max-width:72ch">Version 3.0 adds 16 native tools, so the agent no longer has to write a wrapper script for each program. Each one runs in batch mode in the container and returns a parsed summary, with a picture where one helps. Every tool can select its PDK, and long runs can go to the background.</p>
+    <div class="grid3">
+      <div class="card"><div class="ic">SCHEMATIC</div><h3>Netlists and drawings</h3>
+        <p>SPICE, Verilog or LVS netlists from xschem, and the schematic as PNG, SVG or PDF.</p>
+        <div class="tools"><span>xschem_netlist</span><span>xschem_export</span></div></div>
+      <div class="card"><div class="ic">SIMULATION</div><h3>Measurements and plots</h3>
+        <p>Every <code>.meas</code> result and error from ngspice, and plots from raw, VCD or CSV files.</p>
+        <div class="tools"><span>ngspice_run</span><span>plot_waveforms</span></div></div>
+      <div class="card"><div class="ic">LAYOUT</div><h3>Renders and DRC</h3>
+        <p>Layout pictures in the PDK’s layer colours, and violations per rule with their locations, from magic or the PDK’s KLayout deck.</p>
+        <div class="tools"><span>layout_render</span><span>layout_info</span><span>magic_drc</span><span>klayout_drc</span></div></div>
+      <div class="card"><div class="ic">VERIFICATION</div><h3>LVS and parasitics</h3>
+        <p>LVS match or mismatch with context, C or RC extraction, and a symmetry check of matched nets.</p>
+        <div class="tools"><span>magic_extract</span><span>netgen_lvs</span><span>parasitic_report</span></div></div>
+      <div class="card"><div class="ic">RTL</div><h3>Lint, simulate, synthesize</h3>
+        <p>Verilator lint, Icarus simulation with a pass/fail verdict on RTL or gates, and Yosys area and cell statistics.</p>
+        <div class="tools"><span>verilog_lint</span><span>verilog_sim</span><span>yosys_synth</span></div></div>
+      <div class="card"><div class="ic">RTL → GDS</div><h3>LibreLane runs and reports</h3>
+        <p>The flow runs as a background job. The report covers slack per corner, antenna, DRC, LVS and XOR.</p>
+        <div class="tools"><span>librelane_run</span><span>librelane_report</span></div></div>
+    </div>
+    <p class="note"><b>For everything else</b>, ten shell and file tools run commands and long jobs, read and write files, view images and open GUIs. <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP#the-mcp-server" target="_blank" rel="noopener">All 26 tools →</a></p>
   </div>
 </section>
 
@@ -210,7 +242,7 @@ footer a{color:var(--muted)}
     <h2>One line, or step by step</h2>
     <p class="muted" style="max-width:72ch">The installer checks Python and Docker (and offers the official IIC-OSIC-TOOLS
       prerequisites installer if Docker is missing). It then pulls and starts the container, registers the MCP server with the
-      Claude apps it finds, installs the skills and runs a self-check. Needs Docker or Podman, about 20 GB of disk, and Python 3.8+.</p>
+      supported AI tools it finds, installs the skills and runs a self-check. Needs Docker or Podman, about 20 GB of disk, and Python 3.8+.</p>
 
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-t="unix">Linux / macOS</button>
