@@ -76,17 +76,16 @@ code,kbd{font-family:var(--mono);font-size:.88em}
 .note{margin-top:22px;border-left:3px solid var(--cyan);background:#10173a;padding:14px 18px;border-radius:0 10px 10px 0;color:var(--muted)}
 .note b{color:var(--text)}
 
-/* flow diagram */
-.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:14px;margin-top:8px}
-.node{border:1.5px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
-.node h3{margin-bottom:.3em}
-.node p{color:var(--muted);font-size:.93rem;margin:0}
-.node.a{border-color:#2b6f86}.node.b{border-color:#6c3fb0}.node.c{border-color:#8a6b10}
-.arrow{align-self:center;font:600 .78rem var(--mono);color:var(--dim);text-align:center;line-height:1.3}
-.arrow b{display:block;font-size:1.6rem;color:var(--muted);font-family:var(--sans)}
+/* diagrams: wide drawings, so a narrow screen scrolls them instead of shrinking the text */
+.diagram{margin:22px 0 0}
+.diagram div{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#0d1117}
+.diagram img{display:block;width:100%;min-width:760px;height:auto}
+.diagram figcaption{font-size:.86rem;color:var(--muted);margin-top:10px;max-width:82ch}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tools span{font:500 .74rem var(--mono);padding:3px 8px;border-radius:999px;background:#1c2450;color:#c9d1f5}
-@media (max-width:820px){.flow{grid-template-columns:1fr}.arrow b{transform:rotate(90deg)}}
+.subhead{margin:44px 0 .4em;font-size:1.3rem}
+.stats.four{grid-template-columns:repeat(4,1fr)}
+@media (max-width:820px){.stats.four{grid-template-columns:1fr 1fr}}
 
 /* install */
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:-1px}
@@ -176,18 +175,18 @@ footer a{color:var(--muted)}
       IIC-OSIC-TOOLS container on your own machine. The agent writes RTL and schematics, simulates them, runs layout and
       verification, looks at plots and layouts, and writes up the results. Everything runs in your container, and your designs stay in your own folder.</p>
     <div class="grid3">
-      <div class="card"><div class="ic">01 · MCP SERVER</div><h3>26 tools, 16 of them native EDA</h3>
-        <p>Simulate, check, extract, compare, render and harden with direct tool calls, plus shell, background jobs, files and
+      <div class="card"><div class="ic">01 · MCP SERVER</div><h3>63 tools, 53 of them for chip design</h3>
+        <p>Simulate, size, check, extract, compare, render and harden with direct tool calls, plus shell, background jobs, files and
           images for the rest. Standard-library Python, no packages. On the host it only runs <code>docker ps</code>, <code>inspect</code> and <code>exec</code>.</p></div>
       <div class="card"><div class="ic">02 · AGENT SKILLS</div><h3>Know-how, not just access</h3>
-        <p>A generic skill covers the native tools, PDK selection, model includes, analog and digital flow recipes, and an
-          analog layout guide with a review checklist. Two example skills add debugged kit scripts for complete analog and digital flows.</p></div>
+        <p>A generic skill covers the tools, PDK selection, model includes, analog and digital flow recipes, and an
+          analog layout guide with a review checklist. Another covers background simulations and automatic sizing. Two example skills add debugged kit scripts for complete analog and digital flows.</p></div>
       <div class="card"><div class="ic">03 · WORKED EXAMPLES</div><h3>Taken to sign-off</h3>
         <p>A UART hardened from RTL to a clean GDS, and two OTAs taken from gm/Id sizing to RC-extracted verification.
           Each came with an IEEE-style report written by the agent.</p></div>
     </div>
-    <p class="note"><b>IIC-OSIC-TOOLS</b> is a ready-made Docker image, maintained by the Institute for Integrated Circuits
-      at JKU Linz, that bundles the open-source IC design tools with the open PDKs. The whole chip-design tool chain runs
+    <p class="note"><b>IIC-OSIC-TOOLS</b> is a ready-made Docker image by the Institute for Integrated Circuits and Quantum
+      Computing at JKU Linz that bundles the open-source IC design tools with the open PDKs. The whole chip-design tool chain runs
       from one container on Windows, macOS or Linux. <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">Learn more →</a></p>
   </div>
 </section>
@@ -195,44 +194,76 @@ footer a{color:var(--muted)}
 <section id="how">
   <div class="wrap">
     <div class="kicker">How it works</div>
-    <h2>Three pieces, all on your machine</h2>
-    <div class="flow">
-      <div class="node a"><h3>AI assistant</h3><p>Claude, Cursor, VS Code Copilot, Codex, Gemini CLI, pi, omp, dsh… any MCP client, plus the skills.</p></div>
-      <div class="arrow"><b>→</b>stdio<br>MCP</div>
-      <div class="node b"><h3>iic_osic_mcp.py</h3><p>Standard-library Python. Finds the container, copies in a small helper that drives the EDA tools, and returns parsed results.</p></div>
-      <div class="arrow"><b>→</b>docker<br>exec</div>
-      <div class="node c"><h3>IIC-OSIC-TOOLS</h3><p><code>/foss/designs</code> = your designs folder, <code>/foss/pdks</code> = open PDKs.</p>
-        <div class="tools"><span>xschem</span><span>ngspice</span><span>Xyce</span><span>magic</span><span>KLayout</span><span>netgen</span><span>Yosys</span><span>Verilator</span><span>cocotb</span><span>LibreLane</span><span>OpenROAD</span></div></div>
-    </div>
+    <h2>From a request to a parsed result, all on your machine</h2>
+    <p class="muted" style="max-width:72ch">Any MCP client works: Claude, Cursor, VS Code Copilot, Codex, Gemini CLI, pi, omp, dsh and others. The server finds the container, runs the right program in it, and returns parsed results, plots and layout pictures.</p>
+    <figure class="diagram">
+      <div tabindex="0"><img src="architecture.svg" alt="An MCP client calls the IIC-OSIC-MCP server over stdio. Its tools, written for this project, run open-source EDA programs by other projects in the IIC-OSIC-TOOLS container through docker exec and return parsed results." loading="lazy"></div>
+      <figcaption>A selection of the server's 63 MCP tools and the programs behind them. The MCP tools are this project's work. The EDA programs and PDKs are the work of their own projects, and IIC-OSIC-TOOLS packages them in one image.</figcaption>
+    </figure>
   </div>
 </section>
 
 <section id="tools">
   <div class="wrap">
-    <div class="kicker">Native EDA tools · new in 3.0</div>
-    <h2>The agent calls the EDA tools directly</h2>
-    <p class="muted" style="max-width:72ch">Version 3.0 adds 16 native tools, so the agent no longer has to write a wrapper script for each program. Each one runs in batch mode in the container and returns a parsed summary, with a picture where one helps. Every tool can select its PDK, and long runs can go to the background.</p>
+    <div class="kicker">MCP tools · version 3.2</div>
+    <h2>The agent calls the tools directly</h2>
+    <p class="muted" style="max-width:72ch">The agent does not have to write a wrapper script for each program. Most tools run one or more open-source programs in batch mode in the container and return a parsed summary, with a picture where one helps. Long runs can go to the background.</p>
     <div class="grid3">
-      <div class="card"><div class="ic">SCHEMATIC</div><h3>Netlists and drawings</h3>
-        <p>SPICE, Verilog or LVS netlists from xschem, and the schematic as PNG, SVG or PDF.</p>
-        <div class="tools"><span>xschem_netlist</span><span>xschem_export</span></div></div>
-      <div class="card"><div class="ic">SIMULATION</div><h3>Measurements and plots</h3>
-        <p>Every <code>.meas</code> result and error from ngspice, and plots from raw, VCD or CSV files.</p>
-        <div class="tools"><span>ngspice_run</span><span>plot_waveforms</span></div></div>
+      <div class="card"><div class="ic">SCHEMATIC</div><h3>Netlists, drawings, PDK facts</h3>
+        <p>SPICE, Verilog or LVS netlists from xschem, the schematic as a picture, and device names and model includes read from the installed PDK.</p>
+        <div class="tools"><span>xschem_netlist</span><span>xschem_export</span><span>pdk_info</span></div></div>
+      <div class="card"><div class="ic">SIMULATION</div><h3>Sizing, measurements, plots</h3>
+        <p>gm/Id sizing, ngspice and Xyce runs, the operating point of every transistor, and gain, phase margin, settling, noise or THD.</p>
+        <div class="tools"><span>gmid_lookup</span><span>ngspice_run</span><span>xyce_run</span><span>op_report</span><span>measure_waveform</span><span>plot_waveforms</span></div></div>
       <div class="card"><div class="ic">LAYOUT</div><h3>Renders and DRC</h3>
-        <p>Layout pictures in the PDK’s layer colours, and violations per rule with their locations, from magic or the PDK’s KLayout deck.</p>
-        <div class="tools"><span>layout_render</span><span>layout_info</span><span>magic_drc</span><span>klayout_drc</span></div></div>
+        <p>Layout pictures in the PDK’s layer colours, a comparison of two layouts, and violations per rule with their locations.</p>
+        <div class="tools"><span>layout_render</span><span>layout_info</span><span>gds_diff</span><span>magic_drc</span><span>klayout_drc</span><span>gdscheck_drc</span></div></div>
       <div class="card"><div class="ic">VERIFICATION</div><h3>LVS and parasitics</h3>
-        <p>LVS match or mismatch with context, C or RC extraction, and a symmetry check of matched nets.</p>
-        <div class="tools"><span>magic_extract</span><span>netgen_lvs</span><span>parasitic_report</span></div></div>
-      <div class="card"><div class="ic">RTL</div><h3>Lint, simulate, synthesize</h3>
-        <p>Verilator lint, Icarus simulation with a pass/fail verdict on RTL or gates, and Yosys area and cell statistics.</p>
-        <div class="tools"><span>verilog_lint</span><span>verilog_sim</span><span>yosys_synth</span></div></div>
-      <div class="card"><div class="ic">RTL → GDS</div><h3>LibreLane runs and reports</h3>
-        <p>The flow runs as a background job. The report covers slack per corner, antenna, DRC, LVS and XOR.</p>
-        <div class="tools"><span>librelane_run</span><span>librelane_report</span></div></div>
+        <p>LVS match or mismatch with context, C or RC extraction, a symmetry check of matched nets, and electrical rule checks.</p>
+        <div class="tools"><span>klayout_lvs</span><span>magic_extract</span><span>netgen_lvs</span><span>parasitic_report</span><span>kpex_extract</span><span>erc_check</span></div></div>
+      <div class="card"><div class="ic">RTL</div><h3>Simulate and prove</h3>
+        <p>Pass/fail verdicts from Icarus, Verilator, cocotb, GHDL and NVC, assertions proven or refuted, clock-domain crossings and coverage.</p>
+        <div class="tools"><span>verilog_sim</span><span>cocotb_run</span><span>vhdl_sim</span><span>formal_verify</span><span>cdc_check</span><span>coverage_report</span></div></div>
+      <div class="card"><div class="ic">RTL → GDS</div><h3>Synthesis to sign-off</h3>
+        <p>Yosys, equivalence checks and LibreLane as a background job, with slack per corner, antenna, DRC, LVS and XOR in the report.</p>
+        <div class="tools"><span>yosys_synth</span><span>equiv_check</span><span>librelane_run</span><span>librelane_report</span><span>sta_run</span><span>macro_export</span></div></div>
+      <div class="card"><div class="ic">RF</div><h3>S-parameters, L and C</h3>
+        <p>Touchstone checks, lumped models for SPICE, and inductance and capacitance from FastHenry and FasterCap.</p>
+        <div class="tools"><span>sparam_report</span><span>fit_lumped</span><span>inductance_extract</span><span>capacitance_extract</span></div></div>
+      <div class="card"><div class="ic">BACKGROUND</div><h3>Sweeps and automatic sizing</h3>
+        <p>Many simulations in parallel, and a search for sizes that meet the specs. <a href="#simulations">How it works ↓</a></p>
+        <div class="tools"><span>sim_submit</span><span>sim_wait</span><span>sim_results</span><span>study_start</span><span>study_update</span></div></div>
+      <div class="card"><div class="ic">EVERYTHING ELSE</div><h3>Shell, files, GUIs</h3>
+        <p>A catalog of the 100+ installed programs, any command or long job, files, images, and GUIs on the desktop.</p>
+        <div class="tools"><span>tool_guide</span><span>run_command</span><span>start_job</span><span>view_image</span><span>launch_gui</span></div></div>
     </div>
-    <p class="note"><b>For everything else</b>, ten shell and file tools run commands and long jobs, read and write files, view images and open GUIs. <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP#the-mcp-server" target="_blank" rel="noopener">All 26 tools →</a></p>
+    <p class="note"><b>Who made what:</b> the MCP tools were written for this project. ngspice, magic, KLayout, Yosys, OpenROAD and the other programs they run belong to their own projects. <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP#credits" target="_blank" rel="noopener">Credits →</a> · <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP#the-mcp-server" target="_blank" rel="noopener">All 63 tools →</a></p>
+  </div>
+</section>
+
+<section id="simulations">
+  <div class="wrap">
+    <div class="kicker">Background simulations · new in 3.2</div>
+    <h2>The agent keeps working while circuits simulate</h2>
+    <p class="muted" style="max-width:72ch">The agent hands over a sweep, a set of corners, or a circuit with ranges and specs, and is free at once. A manager in the container runs the simulations in parallel and, for a sizing search, chooses the next sizes from the results.</p>
+    <figure class="diagram">
+      <div tabindex="0"><img src="sim-daemon.svg" alt="Architecture of the simulation manager. Agents call it through docker exec and a connector, which finds or starts the manager. Its scheduler starts simulations while slots and memory last; its sizing search chooses the next sizes from the results. Every simulation is its own process and writes its result to disk, so results survive a stop of the manager, the container or the agent." loading="lazy"></div>
+      <figcaption>Inside the simulation manager. Every simulation is its own process and writes its own result, so finished work survives when the manager, the container or the agent's session stops.</figcaption>
+    </figure>
+
+    <h3 class="subhead">A recorded session: sizing an amplifier</h3>
+    <p class="muted" style="max-width:72ch">A five-transistor OTA in ihp-sg13g2, simulated with ngspice on 28 logical CPUs. The search came first, then the best design was checked in 45 corners.</p>
+    <div class="stats four">
+      <div class="stat"><b>240 designs</b><span>searched in 21 s</span></div>
+      <div class="stat"><b>42</b><span>met the specs in the 4 corners given</span></div>
+      <div class="stat"><b>45 corners</b><span>checked in 2.8 s</span></div>
+      <div class="stat"><b>44 / 45</b><span>passed the check</span></div>
+    </div>
+    <figure class="diagram">
+      <div tabindex="0"><img src="sim-daemon-results.svg" alt="A recorded session. Left: 45 corners run in 26 slots within 2.8 seconds, 44 pass and 1 misses a spec. Right: a sizing search over 240 designs, 42 of which meet the specs in all 4 corners." loading="lazy"></div>
+      <figcaption>Left: the corner check, one bar per simulation. Right: the supply power of every design the search tried.</figcaption>
+    </figure>
+    <p class="note"><b>The failure matters too.</b> One corner that the search had not been given missed the headroom spec. A second search with that corner added found no solution within 600 designs, which points to a trade-off in this simple circuit. <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/tree/main/docs/examples/sim-daemon" target="_blank" rel="noopener">Calls, netlist and data →</a></p>
   </div>
 </section>
 
@@ -404,8 +435,9 @@ python install/setup.py --print-config     <span class="c"># entries for the too
 <footer>
   <div class="wrap">
     IIC-OSIC-MCP is MIT-licensed. IIC-OSIC-TOOLS (Apache-2.0) is developed by the
-    <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">Institute for Integrated Circuits, JKU Linz</a>
-    and is not redistributed by this project. ·
+    <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">Institute for Integrated Circuits and Quantum Computing, JKU Linz</a>
+    and is not redistributed by this project. The EDA programs and PDKs belong to their own projects:
+    <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP#credits" target="_blank" rel="noopener">credits</a>. ·
     <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP" target="_blank" rel="noopener">Source on GitHub</a> ·
     <a href="/" target="_top">Auroral Diffraction</a>
   </div>

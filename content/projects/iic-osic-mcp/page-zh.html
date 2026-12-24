@@ -76,17 +76,16 @@ code,kbd{font-family:var(--mono);font-size:.88em}
 .note{margin-top:22px;border-left:3px solid var(--cyan);background:#10173a;padding:14px 18px;border-radius:0 10px 10px 0;color:var(--muted)}
 .note b{color:var(--text)}
 
-/* flow diagram */
-.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:14px;margin-top:8px}
-.node{border:1.5px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
-.node h3{margin-bottom:.3em}
-.node p{color:var(--muted);font-size:.93rem;margin:0}
-.node.a{border-color:#2b6f86}.node.b{border-color:#6c3fb0}.node.c{border-color:#8a6b10}
-.arrow{align-self:center;font:600 .78rem var(--mono);color:var(--dim);text-align:center;line-height:1.3}
-.arrow b{display:block;font-size:1.6rem;color:var(--muted);font-family:var(--sans)}
+/* diagrams: wide drawings, so a narrow screen scrolls them instead of shrinking the text */
+.diagram{margin:22px 0 0}
+.diagram div{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#0d1117}
+.diagram img{display:block;width:100%;min-width:760px;height:auto}
+.diagram figcaption{font-size:.86rem;color:var(--muted);margin-top:10px;max-width:82ch}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tools span{font:500 .74rem var(--mono);padding:3px 8px;border-radius:999px;background:#1c2450;color:#c9d1f5}
-@media (max-width:820px){.flow{grid-template-columns:1fr}.arrow b{transform:rotate(90deg)}}
+.subhead{margin:44px 0 .4em;font-size:1.3rem}
+.stats.four{grid-template-columns:repeat(4,1fr)}
+@media (max-width:820px){.stats.four{grid-template-columns:1fr 1fr}}
 
 /* install */
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:-1px}
@@ -175,14 +174,14 @@ footer a{color:var(--muted)}
     <p class="muted" style="max-width:72ch">IIC-OSIC-MCP 把任何支持 Model Context Protocol（MCP）的 AI 工具连接到你本机上的 IIC-OSIC-TOOLS
       容器。智能体编写 RTL 和原理图并进行仿真，完成版图和验证，查看曲线和版图，并撰写结果报告。所有操作都在你的容器中运行，设计文件保留在你自己的文件夹里。</p>
     <div class="grid3">
-      <div class="card"><div class="ic">01 · MCP 服务器</div><h3>26 个工具，其中 16 个是原生 EDA 工具</h3>
-        <p>直接调用工具完成仿真、检查、提取、比对、渲染和 RTL 到 GDS 的实现，其余工作使用 shell、后台任务、文件和图像工具。只用 Python 标准库，无需安装任何包。在主机上只会执行 <code>docker ps</code>、<code>inspect</code> 和 <code>exec</code>。</p></div>
+      <div class="card"><div class="ic">01 · MCP 服务器</div><h3>63 个工具，其中 53 个用于芯片设计</h3>
+        <p>直接调用工具完成仿真、尺寸设计、检查、提取、比对、渲染和 RTL 到 GDS 的实现，其余工作使用 shell、后台任务、文件和图像工具。只用 Python 标准库，无需安装任何包。在主机上只会执行 <code>docker ps</code>、<code>inspect</code> 和 <code>exec</code>。</p></div>
       <div class="card"><div class="ic">02 · 智能体技能</div><h3>不只是访问权限，还有经验</h3>
-        <p>通用技能涵盖原生工具的用法、PDK 选择、模型引用方式、模拟和数字流程要点，以及附有检查清单的模拟版图指南。两个示例技能提供经过调试的工具包脚本，覆盖完整的模拟和数字流程。</p></div>
+        <p>通用技能涵盖工具的用法、PDK 选择、模型引用方式、模拟和数字流程要点，以及附有检查清单的模拟版图指南。另一个技能介绍后台仿真和自动确定尺寸。两个示例技能提供经过调试的工具包脚本，覆盖完整的模拟和数字流程。</p></div>
       <div class="card"><div class="ic">03 · 完整示例</div><h3>一直做到签核</h3>
         <p>一个从 RTL 实现到无错误 GDS 的 UART，以及两个从 gm/Id 尺寸设计做到 RC 寄生提取后验证的 OTA。每个示例都附有智能体撰写的 IEEE 格式报告。</p></div>
     </div>
-    <p class="note"><b>IIC-OSIC-TOOLS</b> 是由奥地利林茨大学 JKU 集成电路研究所维护的现成 Docker 镜像，把开源芯片设计工具和开源 PDK
+    <p class="note"><b>IIC-OSIC-TOOLS</b> 是由奥地利林茨约翰内斯·开普勒大学（JKU）集成电路与量子计算研究所制作的现成 Docker 镜像，把开源芯片设计工具和开源 PDK
       打包在一起，让整套芯片设计工具链在 Windows、macOS 或 Linux 上从一个容器里运行。<a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">了解更多 →</a></p>
   </div>
 </section>
@@ -190,44 +189,76 @@ footer a{color:var(--muted)}
 <section id="how">
   <div class="wrap">
     <div class="kicker">工作原理</div>
-    <h2>三个部分，全部在你的电脑上</h2>
-    <div class="flow">
-      <div class="node a"><h3>AI 助手</h3><p>Claude、Cursor、VS Code Copilot、Codex、Gemini CLI、pi、omp、dsh……任意 MCP 客户端，再加上技能。</p></div>
-      <div class="arrow"><b>→</b>stdio<br>MCP</div>
-      <div class="node b"><h3>iic_osic_mcp.py</h3><p>只用 Python 标准库。找到容器，把驱动 EDA 工具的小型辅助脚本复制进去，并返回解析后的结果。</p></div>
-      <div class="arrow"><b>→</b>docker<br>exec</div>
-      <div class="node c"><h3>IIC-OSIC-TOOLS</h3><p><code>/foss/designs</code> = 你的设计文件夹，<code>/foss/pdks</code> = 开源 PDK。</p>
-        <div class="tools"><span>xschem</span><span>ngspice</span><span>Xyce</span><span>magic</span><span>KLayout</span><span>netgen</span><span>Yosys</span><span>Verilator</span><span>cocotb</span><span>LibreLane</span><span>OpenROAD</span></div></div>
-    </div>
+    <h2>从请求到解析后的结果，全部在你的电脑上</h2>
+    <p class="muted" style="max-width:72ch">任何 MCP 客户端都可以使用：Claude、Cursor、VS Code Copilot、Codex、Gemini CLI、pi、omp、dsh 等。服务器找到容器，在其中运行合适的程序，并返回解析后的结果、曲线和版图图片。</p>
+    <figure class="diagram">
+      <div tabindex="0"><img src="architecture-zh.svg" alt="MCP 客户端通过 stdio 调用 IIC-OSIC-MCP 服务器；服务器通过 docker exec 在 IIC-OSIC-TOOLS 容器中工作：本项目编写的工具运行其他项目开发的开源 EDA 程序，并返回解析后的结果。" loading="lazy"></div>
+      <figcaption>图中列出了服务器 63 个 MCP 工具中的一部分，以及它们背后的程序。MCP 工具由本项目编写。EDA 程序和 PDK 是各自项目的成果，由 IIC-OSIC-TOOLS 打包在一个镜像中。</figcaption>
+    </figure>
   </div>
 </section>
 
 <section id="tools">
   <div class="wrap">
-    <div class="kicker">原生 EDA 工具 · 3.0 新增</div>
-    <h2>智能体直接调用 EDA 工具</h2>
-    <p class="muted" style="max-width:72ch">3.0 版新增 16 个原生工具，智能体不必再为每个程序编写包装脚本。每个工具都在容器中以批处理方式运行，返回解析后的摘要，需要时附带图片。所有工具都可以指定 PDK，耗时较长的任务可以在后台运行。</p>
+    <div class="kicker">MCP 工具 · 3.2 版</div>
+    <h2>智能体直接调用工具</h2>
+    <p class="muted" style="max-width:72ch">智能体不必为每个程序编写包装脚本。大多数工具在容器中以批处理方式运行一个或多个开源程序，返回解析后的摘要，需要时附带图片。耗时较长的任务可以在后台运行。</p>
     <div class="grid3">
-      <div class="card"><div class="ic">原理图</div><h3>网表与图纸</h3>
-        <p>用 xschem 生成 SPICE、Verilog 或 LVS 网表，并把原理图导出为 PNG、SVG 或 PDF。</p>
-        <div class="tools"><span>xschem_netlist</span><span>xschem_export</span></div></div>
-      <div class="card"><div class="ic">仿真</div><h3>测量结果与曲线</h3>
-        <p>返回 ngspice 的每个 <code>.meas</code> 结果和错误，并从 raw、VCD 或 CSV 文件绘制曲线。</p>
-        <div class="tools"><span>ngspice_run</span><span>plot_waveforms</span></div></div>
+      <div class="card"><div class="ic">原理图</div><h3>网表、图纸与 PDK 信息</h3>
+        <p>用 xschem 生成 SPICE、Verilog 或 LVS 网表，把原理图导出为图片，并从已安装的 PDK 读取器件名称和模型引用语句。</p>
+        <div class="tools"><span>xschem_netlist</span><span>xschem_export</span><span>pdk_info</span></div></div>
+      <div class="card"><div class="ic">仿真</div><h3>尺寸、测量与曲线</h3>
+        <p>gm/Id 尺寸设计，ngspice 和 Xyce 仿真，每个晶体管的工作点，以及增益、相位裕度、建立时间、噪声或 THD。</p>
+        <div class="tools"><span>gmid_lookup</span><span>ngspice_run</span><span>xyce_run</span><span>op_report</span><span>measure_waveform</span><span>plot_waveforms</span></div></div>
       <div class="card"><div class="ic">版图</div><h3>渲染与 DRC</h3>
-        <p>按 PDK 图层颜色渲染版图；用 magic 或 PDK 的 KLayout 规则文件检查，按规则列出违例及位置。</p>
-        <div class="tools"><span>layout_render</span><span>layout_info</span><span>magic_drc</span><span>klayout_drc</span></div></div>
+        <p>按 PDK 图层颜色渲染版图，比较两个版图，并按规则列出违例及位置。</p>
+        <div class="tools"><span>layout_render</span><span>layout_info</span><span>gds_diff</span><span>magic_drc</span><span>klayout_drc</span><span>gdscheck_drc</span></div></div>
       <div class="card"><div class="ic">验证</div><h3>LVS 与寄生参数</h3>
-        <p>给出 LVS 是否一致及不匹配处的上下文，支持 C 或 RC 提取，并检查匹配网络的对称性。</p>
-        <div class="tools"><span>magic_extract</span><span>netgen_lvs</span><span>parasitic_report</span></div></div>
-      <div class="card"><div class="ic">RTL</div><h3>Lint、仿真与综合</h3>
-        <p>Verilator lint，Icarus 仿真（RTL 或门级）并给出通过/失败结论，以及 Yosys 的面积和单元统计。</p>
-        <div class="tools"><span>verilog_lint</span><span>verilog_sim</span><span>yosys_synth</span></div></div>
-      <div class="card"><div class="ic">RTL → GDS</div><h3>LibreLane 运行与报告</h3>
-        <p>流程以后台任务运行，报告涵盖各工艺角的时序裕量、天线、DRC、LVS 和 XOR。</p>
-        <div class="tools"><span>librelane_run</span><span>librelane_report</span></div></div>
+        <p>给出 LVS 是否一致及不匹配处的上下文，支持 C 或 RC 提取，检查匹配网络的对称性和电气规则。</p>
+        <div class="tools"><span>klayout_lvs</span><span>magic_extract</span><span>netgen_lvs</span><span>parasitic_report</span><span>kpex_extract</span><span>erc_check</span></div></div>
+      <div class="card"><div class="ic">RTL</div><h3>仿真与证明</h3>
+        <p>Icarus、Verilator、cocotb、GHDL 和 NVC 的通过/失败结论，断言的证明或反例，跨时钟域检查和覆盖率。</p>
+        <div class="tools"><span>verilog_sim</span><span>cocotb_run</span><span>vhdl_sim</span><span>formal_verify</span><span>cdc_check</span><span>coverage_report</span></div></div>
+      <div class="card"><div class="ic">RTL → GDS</div><h3>从综合到签核</h3>
+        <p>Yosys、等价性检查，以及以后台任务运行的 LibreLane；报告涵盖各工艺角时序裕量、天线、DRC、LVS 和 XOR。</p>
+        <div class="tools"><span>yosys_synth</span><span>equiv_check</span><span>librelane_run</span><span>librelane_report</span><span>sta_run</span><span>macro_export</span></div></div>
+      <div class="card"><div class="ic">射频</div><h3>S 参数、电感与电容</h3>
+        <p>检查 Touchstone 文件，生成用于 SPICE 的集总模型，用 FastHenry 和 FasterCap 提取电感和电容。</p>
+        <div class="tools"><span>sparam_report</span><span>fit_lumped</span><span>inductance_extract</span><span>capacitance_extract</span></div></div>
+      <div class="card"><div class="ic">后台</div><h3>扫描与自动确定尺寸</h3>
+        <p>并行运行大量仿真，并搜索满足指标的尺寸。<a href="#simulations">工作原理 ↓</a></p>
+        <div class="tools"><span>sim_submit</span><span>sim_wait</span><span>sim_results</span><span>study_start</span><span>study_update</span></div></div>
+      <div class="card"><div class="ic">其他工作</div><h3>Shell、文件与图形界面</h3>
+        <p>100 多个已安装程序的目录，任意命令或长任务，文件、图像，以及桌面上的图形界面。</p>
+        <div class="tools"><span>tool_guide</span><span>run_command</span><span>start_job</span><span>view_image</span><span>launch_gui</span></div></div>
     </div>
-    <p class="note"><b>其他工作</b>由十个 shell 和文件工具完成：运行命令和长任务、读写文件、查看图像、打开图形界面。<a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/README.zh-CN.md#mcp-服务器" target="_blank" rel="noopener">查看全部 26 个工具 →</a></p>
+    <p class="note"><b>各自的贡献：</b>MCP 工具由本项目编写。它们运行的 ngspice、magic、KLayout、Yosys、OpenROAD 等程序属于各自的项目。<a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/README.zh-CN.md#credits" target="_blank" rel="noopener">致谢 →</a> · <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/README.zh-CN.md#mcp-服务器" target="_blank" rel="noopener">查看全部 63 个工具 →</a></p>
+  </div>
+</section>
+
+<section id="simulations">
+  <div class="wrap">
+    <div class="kicker">后台仿真 · 3.2 新增</div>
+    <h2>电路仿真的同时，智能体继续工作</h2>
+    <p class="muted" style="max-width:72ch">智能体提交参数扫描、一组工艺角，或带有参数范围和指标的电路，然后立即空闲。容器中的管理器并行运行仿真；在尺寸搜索中，它根据结果选择下一组尺寸。</p>
+    <figure class="diagram">
+      <div tabindex="0"><img src="sim-daemon-zh.svg" alt="仿真管理器的架构。智能体通过 docker exec 和连接程序调用它，连接程序会找到或启动管理器。调度器在槽位和内存允许时启动仿真；尺寸搜索根据结果选择下一组尺寸。每次仿真都是独立进程，并把结果写入磁盘，因此管理器、容器或智能体停止后结果仍然保留。" loading="lazy"></div>
+      <figcaption>仿真管理器的内部结构。每次仿真都是独立进程，自己写入结果，因此管理器、容器或智能体会话停止后，已完成的工作仍然保留。</figcaption>
+    </figure>
+
+    <h3 class="subhead">实际记录：确定放大器尺寸</h3>
+    <p class="muted" style="max-width:72ch">ihp-sg13g2 工艺的五管 OTA，在 28 个逻辑 CPU 上用 ngspice 仿真。先进行搜索，再在 45 个工艺角中检查最佳设计。</p>
+    <div class="stats four">
+      <div class="stat"><b>240 个设计</b><span>21 秒完成搜索</span></div>
+      <div class="stat"><b>42 个</b><span>在给定的 4 个工艺角中满足指标</span></div>
+      <div class="stat"><b>45 个工艺角</b><span>2.8 秒完成检查</span></div>
+      <div class="stat"><b>44 / 45</b><span>通过检查</span></div>
+    </div>
+    <figure class="diagram">
+      <div tabindex="0"><img src="sim-daemon-results-zh.svg" alt="实际记录。左：45 个工艺角在 26 个槽位中运行，2.8 秒内完成，44 个通过，1 个未满足指标。右：对 240 个设计的尺寸搜索，其中 42 个在全部 4 个工艺角中满足指标。" loading="lazy"></div>
+      <figcaption>左：工艺角检查，每个条形是一次仿真。右：搜索尝试过的每个设计的电源功耗。</figcaption>
+    </figure>
+    <p class="note"><b>失败同样重要。</b>有一个搜索时没有给出的工艺角未满足电压裕量指标。加入该工艺角后再次搜索，600 个设计内没有找到解，说明这个简单电路存在折中。<a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/tree/main/docs/examples/sim-daemon" target="_blank" rel="noopener">调用方式、网表和数据（英文）→</a></p>
   </div>
 </section>
 
@@ -391,8 +422,8 @@ python install/setup.py --print-config     <span class="c"># 输出下列工具�
 <footer>
   <div class="wrap">
     IIC-OSIC-MCP 采用 MIT 许可。IIC-OSIC-TOOLS（Apache-2.0）由
-    <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">JKU 林茨大学集成电路研究所</a>
-    开发，本项目不重新分发它。 ·
+    <a href="https://github.com/iic-jku/IIC-OSIC-TOOLS" target="_blank" rel="noopener">JKU 林茨集成电路与量子计算研究所</a>
+    开发，本项目不重新分发它。各 EDA 程序和 PDK 属于各自的项目：<a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP/blob/main/README.zh-CN.md#credits" target="_blank" rel="noopener">致谢</a>。 ·
     <a href="https://github.com/AuroralDiffraction/IIC-OSIC-MCP" target="_blank" rel="noopener">GitHub 源代码</a> ·
     <a href="/zh/" target="_top">Auroral Diffraction</a>
   </div>
